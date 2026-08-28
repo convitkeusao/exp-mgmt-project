@@ -1,9 +1,7 @@
-# OSX
-#
 .DS_Store
+Thumbs.db
 
-# Xcode
-#
+Xcode
 build/
 *.pbxuser
 !default.pbxuser
@@ -20,10 +18,9 @@ DerivedData
 *.hmap
 *.ipa
 *.xcuserstate
-**/.xcode.env.local
+/.xcode.env.local  
 
-# Android/IntelliJ
-#
+Android/IntelliJ  
 build/
 .idea
 .gradle
@@ -33,40 +30,55 @@ local.properties
 .cxx/
 *.keystore
 !debug.keystore
+*.jks
 .kotlin/
+captures/  
 
-# node.js
-#
+node.js
 node_modules/
-npm-debug.log
-yarn-error.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
-# fastlane
-#
-# It is recommended to not store the screenshots in the git repo. Instead, use fastlane to re-generate the
-# screenshots whenever they are needed.
-# For more information about the recommended setup visit:
-# https://docs.fastlane.tools/best-practices/source-control/
+fastlane
+/fastlane/report.xml
+/fastlane/Preview.html
+/fastlane/screenshots
+/fastlane/test_output
 
-**/fastlane/report.xml
-**/fastlane/Preview.html
-**/fastlane/screenshots
-**/fastlane/test_output
-
-# Bundle artifact
+Bundle artifact
 *.jsbundle
 
-# Ruby / CocoaPods
-**/Pods/
+Ruby / CocoaPods
+/Pods/
 /vendor/bundle/
 
-# Temporary files created by Metro to check the health of the file watcher
+Metro & Expo
 .metro-health-check*
+.metro/
+metro-cache/
+.expo/
+.watchmanconfig
 
-# testing
+Testing & TS
 /coverage
+dist/
+*.tsbuildinfo
 
-# Yarn
+Env & Secret Keys
+.env
+.env.*
+!.env.example
+google-services.json
+GoogleService-Info.plist
+
+IDE & Editor
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+Yarn
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
