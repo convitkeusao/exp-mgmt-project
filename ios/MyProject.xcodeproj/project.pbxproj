@@ -11,6 +11,17 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		EF578AD6BA1B42C7954F91EF /* IBMPlexMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 773AB2666F1847E5A13C2E8D /* IBMPlexMono-Medium.ttf */; };
+		E09DCAC80D39457794E7661A /* IBMPlexMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3CF5E274AA824824B2B7630B /* IBMPlexMono-Regular.ttf */; };
+		3F79900C7AAE49F9828CB484 /* Lato-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E62A0D368AE54A09AF270076 /* Lato-Bold.ttf */; };
+		EAC209317891481F9679FA00 /* Lato-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4AFB5663339F4799A6F9FFFE /* Lato-Regular.ttf */; };
+		9A242A3BBCD9450E9DA9C2E6 /* Poppins-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 516D334ABEA24D1E8D18A491 /* Poppins-Bold.ttf */; };
+		9FE638DEB0724226AB6C4A3C /* Poppins-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B45CC5FB0E2F46AD942AC2C2 /* Poppins-Medium.ttf */; };
+		27A670A95A3746F3AA5D90B6 /* Poppins-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3F368F0B54B24162A3A9B957 /* Poppins-Regular.ttf */; };
+		F2D21888364C400AA4E4AB63 /* Poppins-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2DB0306DDC7145E094E206E2 /* Poppins-SemiBold.ttf */; };
+		90516EF4267741A99FB743FA /* OFL-IBMPlexMono.txt in Resources */ = {isa = PBXBuildFile; fileRef = B325F8406D9148BD8DC35F6D /* OFL-IBMPlexMono.txt */; };
+		03575BB00E1E4DD0845E288A /* OFL-Lato.txt in Resources */ = {isa = PBXBuildFile; fileRef = CD3A5074CAE64BEF813574BF /* OFL-Lato.txt */; };
+		44B5347AA26A4454A30F5288 /* OFL-Poppins.txt in Resources */ = {isa = PBXBuildFile; fileRef = C3AEA2725C76450D90E9038C /* OFL-Poppins.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +35,17 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = MyProject/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = MyProject/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		773AB2666F1847E5A13C2E8D /* IBMPlexMono-Medium.ttf */ = {isa = PBXFileReference; name = "IBMPlexMono-Medium.ttf"; path = "../src/assets/fonts/IBMPlexMono-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		3CF5E274AA824824B2B7630B /* IBMPlexMono-Regular.ttf */ = {isa = PBXFileReference; name = "IBMPlexMono-Regular.ttf"; path = "../src/assets/fonts/IBMPlexMono-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		E62A0D368AE54A09AF270076 /* Lato-Bold.ttf */ = {isa = PBXFileReference; name = "Lato-Bold.ttf"; path = "../src/assets/fonts/Lato-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		4AFB5663339F4799A6F9FFFE /* Lato-Regular.ttf */ = {isa = PBXFileReference; name = "Lato-Regular.ttf"; path = "../src/assets/fonts/Lato-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		516D334ABEA24D1E8D18A491 /* Poppins-Bold.ttf */ = {isa = PBXFileReference; name = "Poppins-Bold.ttf"; path = "../src/assets/fonts/Poppins-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		B45CC5FB0E2F46AD942AC2C2 /* Poppins-Medium.ttf */ = {isa = PBXFileReference; name = "Poppins-Medium.ttf"; path = "../src/assets/fonts/Poppins-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		3F368F0B54B24162A3A9B957 /* Poppins-Regular.ttf */ = {isa = PBXFileReference; name = "Poppins-Regular.ttf"; path = "../src/assets/fonts/Poppins-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		2DB0306DDC7145E094E206E2 /* Poppins-SemiBold.ttf */ = {isa = PBXFileReference; name = "Poppins-SemiBold.ttf"; path = "../src/assets/fonts/Poppins-SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		B325F8406D9148BD8DC35F6D /* OFL-IBMPlexMono.txt */ = {isa = PBXFileReference; name = "OFL-IBMPlexMono.txt"; path = "../src/assets/fonts/OFL-IBMPlexMono.txt"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		CD3A5074CAE64BEF813574BF /* OFL-Lato.txt */ = {isa = PBXFileReference; name = "OFL-Lato.txt"; path = "../src/assets/fonts/OFL-Lato.txt"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		C3AEA2725C76450D90E9038C /* OFL-Poppins.txt */ = {isa = PBXFileReference; name = "OFL-Poppins.txt"; path = "../src/assets/fonts/OFL-Poppins.txt"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +96,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				7C5DA99968B342E9AB871383 /* Resources */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -96,6 +119,25 @@
 			);
 			path = Pods;
 			sourceTree = "<group>";
+		};
+		7C5DA99968B342E9AB871383 /* Resources */ = {
+			isa = "PBXGroup";
+			children = (
+				773AB2666F1847E5A13C2E8D /* IBMPlexMono-Medium.ttf */,
+				3CF5E274AA824824B2B7630B /* IBMPlexMono-Regular.ttf */,
+				E62A0D368AE54A09AF270076 /* Lato-Bold.ttf */,
+				4AFB5663339F4799A6F9FFFE /* Lato-Regular.ttf */,
+				516D334ABEA24D1E8D18A491 /* Poppins-Bold.ttf */,
+				B45CC5FB0E2F46AD942AC2C2 /* Poppins-Medium.ttf */,
+				3F368F0B54B24162A3A9B957 /* Poppins-Regular.ttf */,
+				2DB0306DDC7145E094E206E2 /* Poppins-SemiBold.ttf */,
+				B325F8406D9148BD8DC35F6D /* OFL-IBMPlexMono.txt */,
+				CD3A5074CAE64BEF813574BF /* OFL-Lato.txt */,
+				C3AEA2725C76450D90E9038C /* OFL-Poppins.txt */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+			path = "";
 		};
 /* End PBXGroup section */
 
@@ -159,6 +201,17 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				EF578AD6BA1B42C7954F91EF /* IBMPlexMono-Medium.ttf in Resources */,
+				E09DCAC80D39457794E7661A /* IBMPlexMono-Regular.ttf in Resources */,
+				3F79900C7AAE49F9828CB484 /* Lato-Bold.ttf in Resources */,
+				EAC209317891481F9679FA00 /* Lato-Regular.ttf in Resources */,
+				9A242A3BBCD9450E9DA9C2E6 /* Poppins-Bold.ttf in Resources */,
+				9FE638DEB0724226AB6C4A3C /* Poppins-Medium.ttf in Resources */,
+				27A670A95A3746F3AA5D90B6 /* Poppins-Regular.ttf in Resources */,
+				F2D21888364C400AA4E4AB63 /* Poppins-SemiBold.ttf in Resources */,
+				90516EF4267741A99FB743FA /* OFL-IBMPlexMono.txt in Resources */,
+				03575BB00E1E4DD0845E288A /* OFL-Lato.txt in Resources */,
+				44B5347AA26A4454A30F5288 /* OFL-Poppins.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

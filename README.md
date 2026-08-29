@@ -1,5 +1,24 @@
 This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
+## Stack
+
+- **TypeScript** (strict mode)
+- **NativeWind v4** — Tailwind CSS cho RN (`className`), config tại [tailwind.config.js](tailwind.config.js), style gốc tại [global.css](global.css)
+- **React Navigation** (native-stack) — điều hướng, entry tại [src/app/navigation/RootNavigator.tsx](src/app/navigation/RootNavigator.tsx)
+- **react-native-reanimated**, **react-native-gesture-handler**, **react-native-svg**, **lucide-react-native** — animation, gesture, icon
+- **Typography** ([src/shared/components/Typography.tsx](src/shared/components/Typography.tsx)) — 3 font (Poppins/Lato/IBM Plex Mono) đã link native, dùng qua `Title`/`Subtitle`/`Body`/`Caption`/`Mono` thay vì `<Text>` thô — xem [src/assets/README.md](src/assets/README.md)
+- **ESLint + Prettier**, chạy tự động trên staged files qua **husky + lint-staged** khi commit
+
+## Cấu trúc thư mục
+
+```
+src/
+  app/          @app/*       - entry point, navigation, layout gốc
+  features/     @features/*  - mỗi tính năng 1 thư mục con (xem src/features/README.md)
+  shared/       @shared/*    - component/hook/util dùng chung (xem src/shared/README.md)
+  assets/       @assets/*    - ảnh, font (xem src/assets/README.md)
+```
+
 # Getting Started
 
 > **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
