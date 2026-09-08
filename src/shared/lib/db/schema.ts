@@ -5,7 +5,7 @@ export const SCHEMA_SQL = `
 
     CREATE TABLE IF NOT EXISTS accounts (
         id TEXT PRIMARY KEY NOT NULL,
-        name TEXT NOT NULL,
+        name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 50),
         balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
         icon TEXT NOT NULL,
         color TEXT NOT NULL,
@@ -15,6 +15,10 @@ export const SCHEMA_SQL = `
         createdAt INTEGER NOT NULL,
         updatedAt INTEGER NOT NULL
     );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_name_unique
+    ON accounts(name COLLATE NOCASE)
+    WHERE isArchived = 0;
 
     CREATE TRIGGER IF NOT EXISTS trg_accounts_block_rename
     BEFORE UPDATE OF name, icon, color ON accounts
