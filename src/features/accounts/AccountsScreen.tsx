@@ -12,7 +12,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pencil, Tag, Trash2, Wallet, Plus, X } from 'lucide-react-native';
+import {
+  Pencil,
+  Receipt,
+  Tag,
+  Trash2,
+  Wallet,
+  Plus,
+  X,
+} from 'lucide-react-native';
 import type { RootStackParamList } from '@app/navigation/RootNavigator';
 import { Body, Caption, Title } from '@shared/components/Typography';
 import { formatCurrency } from '@shared/utils/currency';
@@ -177,6 +185,12 @@ export function AccountsScreen() {
       <View className="flex-row items-center justify-between px-4 pt-2">
         <Title>Ví của tôi</Title>
         <View className="flex-row gap-2">
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 dark:border-neutral-700"
+            onPress={() => navigation.navigate('Transactions')}
+          >
+            <Receipt size={18} color={isDark ? '#ffffff' : '#000000'} />
+          </Pressable>
           <Pressable
             className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 dark:border-neutral-700"
             onPress={() => navigation.navigate('Categories')}
