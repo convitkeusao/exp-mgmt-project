@@ -21,7 +21,7 @@ export const SCHEMA_SQL = `
     WHERE isArchived = 0;
 
     CREATE TRIGGER IF NOT EXISTS trg_accounts_block_rename
-    BEFORE UPDATE OF name, icon, color ON accounts
+    BEFORE UPDATE OF name ON accounts
     WHEN OLD.isSystem = 1
     BEGIN
         SELECT RAISE(IGNORE);
