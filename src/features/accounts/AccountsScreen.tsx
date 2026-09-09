@@ -39,6 +39,7 @@ export function AccountsScreen() {
   const [name, setName] = useState('');
   const [icon, setIcon] = useState<string>(DEFAULT_ICON);
   const [color, setColor] = useState<string>(DEFAULT_COLOR);
+  const [note, setNote] = useState('');
   const [balanceText, setBalanceText] = useState('0');
   const [submitting, setSubmitting] = useState(false);
 
@@ -60,6 +61,7 @@ export function AccountsScreen() {
     setName('');
     setIcon(DEFAULT_ICON);
     setColor(DEFAULT_COLOR);
+    setNote('');
     setBalanceText('0');
   };
 
@@ -73,6 +75,7 @@ export function AccountsScreen() {
     setName(account.name);
     setIcon(account.icon);
     setColor(account.color);
+    setNote(account.note ?? '');
     setBalanceText(String(account.balance));
     setFormOpen(true);
   };
@@ -83,30 +86,44 @@ export function AccountsScreen() {
   };
 
   const handleSubmit = async () => {
-    const balance = Number(balanceText);
+    // Cho phép gõ dấu chấm/phẩy ngăn cách hàng nghìn (VD "1.000.000") — bỏ hết ký tự
+    // không phải chữ số trước khi parse, thay vì Number() thẳng sẽ trả NaN.
+    const digitsOnly = balanceText.replace(/[^0-9]/g, '');
+    const balance = digitsOnly === '' ? NaN : Number(digitsOnly);
     if (Number.isNaN(balance) || balance < 0) {
       Alert.alert('Số dư không hợp lệ', 'Số dư phải là số >= 0.');
       return;
     }
+
+    const trimmedNote = note.trim();
 
     setSubmitting(true);
     try {
       if (editingAccount) {
         if (editingAccount.isSystem) {
           // Ví hệ thống: trigger chặn UPDATE nếu câu lệnh đụng cột name/icon/color,
-          // nên chỉ được gửi balance.
-          await updateAccount(editingAccount.id, { balance });
+          // nên chỉ được gửi balance/note.
+          await updateAccount(editingAccount.id, {
+            balance,
+            note: trimmedNote || null,
+          });
         } else {
           await updateAccount(editingAccount.id, {
             name: name.trim(),
             icon,
             color,
             balance,
+            note: trimmedNote || null,
           });
         }
       } else {
         if (!name.trim()) return;
-        await createAccount({ name: name.trim(), icon, color });
+        await createAccount({
+          name: name.trim(),
+          icon,
+          color,
+          note: trimmedNote || null,
+        });
       }
       closeForm();
       await loadAccounts();
@@ -232,6 +249,17 @@ export function AccountsScreen() {
             </>
           )}
 
+          <Caption className="mt-3">Ghi chú (không bắt buộc)</Caption>
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="VD: Ví dùng cho chi tiêu chung"
+            placeholderTextColor="#a3a3a3"
+            maxLength={200}
+            multiline
+            className="mt-1 rounded-lg border border-neutral-300 px-3 py-2 font-lato-regular text-black dark:border-neutral-700 dark:text-white"
+          />
+
           <Pressable
             className="mt-4 items-center rounded-lg bg-neutral-900 py-2.5 dark:bg-white"
             onPress={handleSubmit}
@@ -271,6 +299,7 @@ export function AccountsScreen() {
                   <Body className="font-lato-bold">
                     {formatCurrency(item.balance)}
                   </Body>
+                  {item.note ? <Caption>{item.note}</Caption> : null}
                 </View>
                 <Pressable className="p-2" onPress={() => openEditForm(item)}>
                   <Pencil size={18} color={isDark ? '#ffffff' : '#000000'} />

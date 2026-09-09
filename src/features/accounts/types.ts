@@ -28,6 +28,7 @@ export type CreateAccountInput = {
   name: string;
   icon: string;
   color: string;
+  note?: string | null;
 };
 
 export type UpdateAccountInput = Partial<{
@@ -35,4 +36,5 @@ export type UpdateAccountInput = Partial<{
   icon: string;
   color: string;
   balance: number;
+  note: string | null;
 }>;
