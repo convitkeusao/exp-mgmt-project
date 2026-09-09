@@ -10,7 +10,10 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Pencil, Trash2, Wallet, Plus, X } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Pencil, Tag, Trash2, Wallet, Plus, X } from 'lucide-react-native';
+import type { RootStackParamList } from '@app/navigation/RootNavigator';
 import { Body, Caption, Title } from '@shared/components/Typography';
 import { formatCurrency } from '@shared/utils/currency';
 import {
@@ -28,7 +31,13 @@ import {
 } from './api/accountsRepository';
 import type { Account } from './types';
 
+type AccountsNavigationProp = NativeStackNavigationProp<
+  RootStackParamList,
+  'Home'
+>;
+
 export function AccountsScreen() {
+  const navigation = useNavigation<AccountsNavigationProp>();
   const isDark = useColorScheme() === 'dark';
   const toggleIconColor = isDark ? '#000000' : '#ffffff';
 
@@ -101,9 +110,11 @@ export function AccountsScreen() {
     try {
       if (editingAccount) {
         if (editingAccount.isSystem) {
-          // Ví hệ thống: trigger chặn UPDATE nếu câu lệnh đụng cột name/icon/color,
-          // nên chỉ được gửi balance/note.
+          // Ví hệ thống: trigger chỉ còn chặn UPDATE đụng cột `name`, icon/color/balance/note
+          // sửa được bình thường — không được gửi `name` trong input này.
           await updateAccount(editingAccount.id, {
+            icon,
+            color,
             balance,
             note: trimmedNote || null,
           });
@@ -165,16 +176,24 @@ export function AccountsScreen() {
     <SafeAreaView className="flex-1 bg-white dark:bg-black" edges={['top']}>
       <View className="flex-row items-center justify-between px-4 pt-2">
         <Title>Ví của tôi</Title>
-        <Pressable
-          className="h-10 w-10 items-center justify-center rounded-full bg-neutral-900 dark:bg-white"
-          onPress={() => (formOpen ? closeForm() : openCreateForm())}
-        >
-          {formOpen ? (
-            <X size={20} color={toggleIconColor} />
-          ) : (
-            <Plus size={20} color={toggleIconColor} />
-          )}
-        </Pressable>
+        <View className="flex-row gap-2">
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 dark:border-neutral-700"
+            onPress={() => navigation.navigate('Categories')}
+          >
+            <Tag size={18} color={isDark ? '#ffffff' : '#000000'} />
+          </Pressable>
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full bg-neutral-900 dark:bg-white"
+            onPress={() => (formOpen ? closeForm() : openCreateForm())}
+          >
+            {formOpen ? (
+              <X size={20} color={toggleIconColor} />
+            ) : (
+              <Plus size={20} color={toggleIconColor} />
+            )}
+          </Pressable>
+        </View>
       </View>
 
       {formOpen && (
@@ -182,60 +201,58 @@ export function AccountsScreen() {
           <Caption>{editingAccount ? 'Sửa ví' : 'Tạo ví mới'}</Caption>
 
           {!isEditingSystem && (
-            <>
-              <TextInput
-                value={name}
-                onChangeText={setName}
-                placeholder="VD: Ngân hàng ABC"
-                placeholderTextColor="#a3a3a3"
-                maxLength={50}
-                className="mt-2 rounded-lg border border-neutral-300 px-3 py-2 font-lato-regular text-black dark:border-neutral-700 dark:text-white"
-              />
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder="VD: Ngân hàng ABC"
+              placeholderTextColor="#a3a3a3"
+              maxLength={50}
+              className="mt-2 rounded-lg border border-neutral-300 px-3 py-2 font-lato-regular text-black dark:border-neutral-700 dark:text-white"
+            />
+          )}
 
-              <Caption className="mt-3">Icon</Caption>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                className="mt-1"
-              >
-                <View className="flex-row gap-2">
-                  {ICON_KEYS.map(key => {
-                    const Icon = ICON_MAP[key];
-                    return (
-                      <Pressable
-                        key={key}
-                        onPress={() => setIcon(key)}
-                        className={`h-10 w-10 items-center justify-center rounded-full border-2 ${
-                          icon === key
-                            ? 'border-neutral-900 dark:border-white'
-                            : 'border-transparent'
-                        }`}
-                        style={{ backgroundColor: color }}
-                      >
-                        <Icon size={18} color="#ffffff" />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ScrollView>
-
-              <Caption className="mt-3">Màu</Caption>
-              <View className="mt-1 flex-row flex-wrap gap-2">
-                {COLOR_OPTIONS.map(hex => (
+          <Caption className="mt-3">Icon</Caption>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="mt-1"
+          >
+            <View className="flex-row gap-2">
+              {ICON_KEYS.map(key => {
+                const Icon = ICON_MAP[key];
+                return (
                   <Pressable
-                    key={hex}
-                    onPress={() => setColor(hex)}
-                    className={`h-8 w-8 rounded-full border-2 ${
-                      color === hex
+                    key={key}
+                    onPress={() => setIcon(key)}
+                    className={`h-10 w-10 items-center justify-center rounded-full border-2 ${
+                      icon === key
                         ? 'border-neutral-900 dark:border-white'
                         : 'border-transparent'
                     }`}
-                    style={{ backgroundColor: hex }}
-                  />
-                ))}
-              </View>
-            </>
-          )}
+                    style={{ backgroundColor: color }}
+                  >
+                    <Icon size={18} color="#ffffff" />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+
+          <Caption className="mt-3">Màu</Caption>
+          <View className="mt-1 flex-row flex-wrap gap-2">
+            {COLOR_OPTIONS.map(hex => (
+              <Pressable
+                key={hex}
+                onPress={() => setColor(hex)}
+                className={`h-8 w-8 rounded-full border-2 ${
+                  color === hex
+                    ? 'border-neutral-900 dark:border-white'
+                    : 'border-transparent'
+                }`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </View>
 
           {editingAccount && (
             <>
