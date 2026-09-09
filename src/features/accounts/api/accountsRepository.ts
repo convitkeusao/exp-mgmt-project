@@ -33,24 +33,28 @@ export async function createAccount(input: CreateAccountInput): Promise<void> {
   const id = `acc_${now}_${Math.random().toString(36).slice(2, 8)}`;
 
   await db.execute(
-    `INSERT INTO accounts (id, name, balance, icon, color, createdAt, updatedAt)
-     VALUES (?, ?, 0, ?, ?, ?, ?)`,
-    [id, input.name, input.icon, input.color, now, now],
+    `INSERT INTO accounts (id, name, balance, icon, color, note, createdAt, updatedAt)
+     VALUES (?, ?, 0, ?, ?, ?, ?, ?)`,
+    [id, input.name, input.icon, input.color, input.note ?? null, now, now],
   );
 }
 
 // Chỉ build SET clause với các field thực sự được truyền vào — ví hệ thống (isSystem=1)
 // có trigger chặn UPDATE khi câu lệnh đụng tới cột name/icon/color, nên form sửa ví hệ
-// thống chỉ được truyền `balance`, không được kèm 3 cột đó dù giữ nguyên giá trị cũ.
+// thống chỉ được truyền `balance`/`note`, không được kèm 3 cột đó dù giữ nguyên giá trị cũ.
+// Lọc bỏ key có giá trị `undefined` (không phải key không tồn tại) để tránh build nhầm
+// `SET x = ?` với tham số `undefined`, thứ op-sqlite không chấp nhận.
 export async function updateAccount(
   id: string,
   input: UpdateAccountInput,
 ): Promise<void> {
-  const fields = Object.keys(input) as (keyof UpdateAccountInput)[];
+  const fields = (Object.keys(input) as (keyof UpdateAccountInput)[]).filter(
+    field => input[field] !== undefined,
+  );
   if (fields.length === 0) return;
 
   const setClause = fields.map(field => `${field} = ?`).join(', ');
-  const values = fields.map(field => input[field] as string | number);
+  const values = fields.map(field => input[field] as string | number | null);
 
   await db.execute(
     `UPDATE accounts SET ${setClause}, updatedAt = ? WHERE id = ?`,
