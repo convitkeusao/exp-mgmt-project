@@ -71,6 +71,13 @@ export function TransactionsScreen() {
     [categories],
   );
 
+  // Nhãn hệ thống (VD "Cảnh báo") không cho user tự gán vào giao dịch — chỉ để hiển thị
+  // đúng nếu 1 giao dịch nào đó (tự động sinh sau này) đã dùng tới nó.
+  const selectableCategories = useMemo(
+    () => categories.filter(c => !c.isSystem),
+    [categories],
+  );
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -333,7 +340,7 @@ export function TransactionsScreen() {
               >
                 <Caption>Chưa phân loại</Caption>
               </Pressable>
-              {categories.map(category => {
+              {selectableCategories.map(category => {
                 const Icon = ICON_MAP[category.icon] ?? Circle;
                 const selected = categoryId === category.id;
                 return (

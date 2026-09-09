@@ -23,6 +23,11 @@ export function formatMonthYear(year: number, month: number): string {
   return `Tháng ${month}/${year}`;
 }
 
+// Dạng YYYYMM dùng cho budgets.effectiveMonth (VD tháng 9/2026 = 202609).
+export function monthKey(year: number, month: number): number {
+  return year * 100 + month;
+}
+
 // Parse "DD/MM/YYYY" thành timestamp đầu ngày (local time). Trả null nếu sai định dạng
 // hoặc không phải ngày hợp lệ (VD 31/02).
 export function parseDateInput(text: string): number | null {

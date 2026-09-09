@@ -14,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Pencil,
+  PiggyBank,
   Receipt,
   Tag,
   Trash2,
@@ -190,6 +191,12 @@ export function AccountsScreen() {
             onPress={() => navigation.navigate('Transactions')}
           >
             <Receipt size={18} color={isDark ? '#ffffff' : '#000000'} />
+          </Pressable>
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 dark:border-neutral-700"
+            onPress={() => navigation.navigate('Budgets')}
+          >
+            <PiggyBank size={18} color={isDark ? '#ffffff' : '#000000'} />
           </Pressable>
           <Pressable
             className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 dark:border-neutral-700"
