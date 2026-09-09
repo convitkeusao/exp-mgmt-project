@@ -1,6 +1,7 @@
 import {
   endOfMonth,
   formatDate,
+  monthKey,
   parseDateInput,
   startOfDay,
   startOfMonth,
@@ -26,6 +27,11 @@ describe('date utils', () => {
   it('formatDate trả về DD/MM/YYYY có padding', () => {
     const ts = new Date(2026, 0, 5).getTime(); // 5/1/2026
     expect(formatDate(ts)).toBe('05/01/2026');
+  });
+
+  it('monthKey trả về dạng YYYYMM', () => {
+    expect(monthKey(2026, 9)).toBe(202609);
+    expect(monthKey(2026, 12)).toBe(202612);
   });
 
   describe('parseDateInput', () => {
