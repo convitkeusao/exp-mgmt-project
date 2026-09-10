@@ -1,4 +1,5 @@
 import { db } from '@shared/lib/db/client';
+import { buildUpdateSet, generateId } from '@shared/lib/db/sqlHelpers';
 import type {
   Account,
   AccountRow,
@@ -30,7 +31,7 @@ export async function listAccounts(): Promise<Account[]> {
 
 export async function createAccount(input: CreateAccountInput): Promise<void> {
   const now = Date.now();
-  const id = `acc_${now}_${Math.random().toString(36).slice(2, 8)}`;
+  const id = generateId('acc');
 
   await db.execute(
     `INSERT INTO accounts (id, name, balance, icon, color, note, createdAt, updatedAt)
@@ -42,26 +43,29 @@ export async function createAccount(input: CreateAccountInput): Promise<void> {
 // Chỉ build SET clause với các field thực sự được truyền vào — ví hệ thống (isSystem=1)
 // có trigger chặn UPDATE khi câu lệnh đụng tới cột name/icon/color, nên form sửa ví hệ
 // thống chỉ được truyền `balance`/`note`, không được kèm 3 cột đó dù giữ nguyên giá trị cũ.
-// Lọc bỏ key có giá trị `undefined` (không phải key không tồn tại) để tránh build nhầm
-// `SET x = ?` với tham số `undefined`, thứ op-sqlite không chấp nhận.
 export async function updateAccount(
   id: string,
   input: UpdateAccountInput,
 ): Promise<void> {
-  const fields = (Object.keys(input) as (keyof UpdateAccountInput)[]).filter(
-    field => input[field] !== undefined,
-  );
-  if (fields.length === 0) return;
-
-  const setClause = fields.map(field => `${field} = ?`).join(', ');
-  const values = fields.map(field => input[field] as string | number | null);
+  const update = buildUpdateSet(input);
+  if (!update) return;
 
   await db.execute(
-    `UPDATE accounts SET ${setClause}, updatedAt = ? WHERE id = ?`,
-    [...values, Date.now(), id],
+    `UPDATE accounts SET ${update.setClause}, updatedAt = ? WHERE id = ?`,
+    [...update.values, Date.now(), id],
   );
 }
 
 export async function deleteAccount(id: string): Promise<void> {
   await db.execute('DELETE FROM accounts WHERE id = ?', [id]);
+}
+
+// Trước đây cột isArchived có trong schema (và listAccounts() đã lọc theo nó) nhưng không
+// hàm nào từng set nó thành 1 — chỉ có xoá cứng. Thêm archive làm lựa chọn "ẩn, giữ lại dữ
+// liệu" cho ví đã dùng nhưng không còn muốn thấy trong danh sách, thay vì buộc phải xoá hẳn.
+export async function archiveAccount(id: string): Promise<void> {
+  await db.execute(
+    'UPDATE accounts SET isArchived = 1, updatedAt = ? WHERE id = ?',
+    [Date.now(), id],
+  );
 }

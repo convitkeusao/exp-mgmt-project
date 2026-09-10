@@ -1,4 +1,5 @@
 import { db } from '@shared/lib/db/client';
+import { generateId } from '@shared/lib/db/sqlHelpers';
 import type { DateRange } from '@features/transactions/types';
 import type { EffectiveBudget, SetBudgetInput } from '../types';
 
@@ -49,7 +50,7 @@ export async function getSpendingByCategory(
 // sửa tại chỗ (giữ nguyên id/createdAt gốc), chưa có thì tạo dòng mới.
 export async function setBudget(input: SetBudgetInput): Promise<void> {
   const now = Date.now();
-  const id = `bud_${now}_${Math.random().toString(36).slice(2, 8)}`;
+  const id = generateId('bud');
 
   await db.execute(
     `INSERT INTO budgets (id, categoryId, effectiveMonth, limitAmount, note, createdAt, updatedAt)

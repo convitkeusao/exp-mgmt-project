@@ -1,4 +1,5 @@
 import { db } from '@shared/lib/db/client';
+import { buildUpdateSet, generateId } from '@shared/lib/db/sqlHelpers';
 import type {
   CreateTransactionInput,
   DateRange,
@@ -44,7 +45,7 @@ export async function createTransaction(
   input: CreateTransactionInput,
 ): Promise<void> {
   const now = Date.now();
-  const id = `txn_${now}_${Math.random().toString(36).slice(2, 8)}`;
+  const id = generateId('txn');
 
   await db.execute(
     `INSERT INTO transactions (id, type, amount, categoryId, note, date, createdAt)
@@ -62,21 +63,16 @@ export async function createTransaction(
 }
 
 // transactions không có cột updatedAt (chỉ có createdAt bất biến + date do user chỉnh) —
-// khác accounts/categories, nên không append `updatedAt = ?` vào SET clause.
+// khác accounts/categories, nên KHÔNG append `updatedAt = ?` vào SET clause.
 export async function updateTransaction(
   id: string,
   input: UpdateTransactionInput,
 ): Promise<void> {
-  const fields = (
-    Object.keys(input) as (keyof UpdateTransactionInput)[]
-  ).filter(field => input[field] !== undefined);
-  if (fields.length === 0) return;
+  const update = buildUpdateSet(input);
+  if (!update) return;
 
-  const setClause = fields.map(field => `${field} = ?`).join(', ');
-  const values = fields.map(field => input[field] as string | number | null);
-
-  await db.execute(`UPDATE transactions SET ${setClause} WHERE id = ?`, [
-    ...values,
+  await db.execute(`UPDATE transactions SET ${update.setClause} WHERE id = ?`, [
+    ...update.values,
     id,
   ]);
 }

@@ -1,4 +1,5 @@
 import { db } from '@shared/lib/db/client';
+import { buildUpdateSet, generateId } from '@shared/lib/db/sqlHelpers';
 import type { CreatePlanInput, Plan, PlanRow, UpdatePlanInput } from '../types';
 
 function mapRow(row: PlanRow): Plan {
@@ -30,7 +31,7 @@ export async function listPlans(): Promise<Plan[]> {
 
 export async function createPlan(input: CreatePlanInput): Promise<Plan> {
   const now = Date.now();
-  const id = `plan_${now}_${Math.random().toString(36).slice(2, 8)}`;
+  const id = generateId('plan');
   const hasReminder = input.hasReminder ?? false;
 
   await db.execute(
@@ -71,21 +72,12 @@ export async function updatePlan(
   id: string,
   input: UpdatePlanInput,
 ): Promise<void> {
-  const fields = (Object.keys(input) as (keyof UpdatePlanInput)[]).filter(
-    field => input[field] !== undefined,
-  );
-  if (fields.length === 0) return;
-
-  const setClause = fields.map(field => `${field} = ?`).join(', ');
-  const values = fields.map(field => {
-    const value = input[field];
-    if (typeof value === 'boolean') return value ? 1 : 0;
-    return value as string | number | null;
-  });
+  const update = buildUpdateSet(input);
+  if (!update) return;
 
   await db.execute(
-    `UPDATE plans SET ${setClause}, updatedAt = ? WHERE id = ?`,
-    [...values, Date.now(), id],
+    `UPDATE plans SET ${update.setClause}, updatedAt = ? WHERE id = ?`,
+    [...update.values, Date.now(), id],
   );
 }
 

@@ -1,4 +1,5 @@
 import { db } from '@shared/lib/db/client';
+import { buildUpdateSet, generateId } from '@shared/lib/db/sqlHelpers';
 import type {
   Category,
   CategoryGroup,
@@ -52,7 +53,7 @@ export async function createCategory(
   input: CreateCategoryInput,
 ): Promise<void> {
   const now = Date.now();
-  const id = `cat_${now}_${Math.random().toString(36).slice(2, 8)}`;
+  const id = generateId('cat');
 
   await db.execute(
     `INSERT INTO categories (id, groupId, name, icon, color, createdAt, updatedAt)
@@ -68,17 +69,12 @@ export async function updateCategory(
   id: string,
   input: UpdateCategoryInput,
 ): Promise<void> {
-  const fields = (Object.keys(input) as (keyof UpdateCategoryInput)[]).filter(
-    field => input[field] !== undefined,
-  );
-  if (fields.length === 0) return;
-
-  const setClause = fields.map(field => `${field} = ?`).join(', ');
-  const values = fields.map(field => input[field] as string);
+  const update = buildUpdateSet(input);
+  if (!update) return;
 
   await db.execute(
-    `UPDATE categories SET ${setClause}, updatedAt = ? WHERE id = ?`,
-    [...values, Date.now(), id],
+    `UPDATE categories SET ${update.setClause}, updatedAt = ? WHERE id = ?`,
+    [...update.values, Date.now(), id],
   );
 }
 

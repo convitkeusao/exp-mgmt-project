@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
-import { formatCurrency } from '@shared/utils/currency';
+import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
 import {
   endOfMonth,
   formatDate,
@@ -172,9 +172,8 @@ export function TransactionsScreen() {
   };
 
   const handleSubmit = async () => {
-    const digitsOnly = amountText.replace(/[^0-9]/g, '');
-    const amount = digitsOnly === '' ? NaN : Number(digitsOnly);
-    if (Number.isNaN(amount) || amount <= 0) {
+    const amount = parseAmountInput(amountText);
+    if (amount === null || amount <= 0) {
       Alert.alert('Số tiền không hợp lệ', 'Số tiền phải lớn hơn 0.');
       return;
     }

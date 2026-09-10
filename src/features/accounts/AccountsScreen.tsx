@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  EyeOff,
   HandCoins,
   Pencil,
   PiggyBank,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react-native';
 import type { RootStackParamList } from '@app/navigation/RootNavigator';
 import { Body, Caption, Title } from '@shared/components/Typography';
-import { formatCurrency } from '@shared/utils/currency';
+import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
 import {
   COLOR_OPTIONS,
   DEFAULT_COLOR,
@@ -34,6 +35,7 @@ import {
   ICON_MAP,
 } from '@shared/constants/palette';
 import {
+  archiveAccount,
   createAccount,
   deleteAccount,
   listAccounts,
@@ -105,11 +107,8 @@ export function AccountsScreen() {
   };
 
   const handleSubmit = async () => {
-    // Cho phép gõ dấu chấm/phẩy ngăn cách hàng nghìn (VD "1.000.000") — bỏ hết ký tự
-    // không phải chữ số trước khi parse, thay vì Number() thẳng sẽ trả NaN.
-    const digitsOnly = balanceText.replace(/[^0-9]/g, '');
-    const balance = digitsOnly === '' ? NaN : Number(digitsOnly);
-    if (Number.isNaN(balance) || balance < 0) {
+    const balance = parseAmountInput(balanceText);
+    if (balance === null || balance < 0) {
       Alert.alert('Số dư không hợp lệ', 'Số dư phải là số >= 0.');
       return;
     }
@@ -159,6 +158,28 @@ export function AccountsScreen() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleArchive = (account: Account) => {
+    Alert.alert(
+      'Ẩn ví?',
+      `Ẩn "${account.name}" khỏi danh sách? Dữ liệu vẫn được giữ lại, không mất gì.`,
+      [
+        { text: 'Huỷ', style: 'cancel' },
+        {
+          text: 'Ẩn',
+          onPress: async () => {
+            try {
+              await archiveAccount(account.id);
+              await loadAccounts();
+            } catch (error) {
+              console.error('Lỗi ẩn ví:', error);
+              Alert.alert('Lỗi', 'Không thể ẩn ví.');
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleDelete = (account: Account) => {
@@ -350,9 +371,23 @@ export function AccountsScreen() {
                   <Pencil size={18} color={isDark ? '#ffffff' : '#000000'} />
                 </Pressable>
                 {!item.isSystem && (
-                  <Pressable className="p-2" onPress={() => handleDelete(item)}>
-                    <Trash2 size={18} color="#EF4444" />
-                  </Pressable>
+                  <>
+                    <Pressable
+                      className="p-2"
+                      onPress={() => handleArchive(item)}
+                    >
+                      <EyeOff
+                        size={18}
+                        color={isDark ? '#ffffff' : '#000000'}
+                      />
+                    </Pressable>
+                    <Pressable
+                      className="p-2"
+                      onPress={() => handleDelete(item)}
+                    >
+                      <Trash2 size={18} color="#EF4444" />
+                    </Pressable>
+                  </>
                 )}
               </View>
             );

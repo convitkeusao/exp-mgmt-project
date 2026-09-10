@@ -4,6 +4,7 @@
   "exclude": ["**/node_modules", "**/Pods"],
   "compilerOptions": {
     "moduleResolution": "bundler",
+    "types": [],
     "paths": {
       "@app/*": ["./src/app/*"],
       "@features/*": ["./src/features/*"],

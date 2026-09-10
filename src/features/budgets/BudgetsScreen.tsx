@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
-import { formatCurrency } from '@shared/utils/currency';
+import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
 import {
   endOfMonth,
   formatMonthYear,
@@ -175,9 +175,8 @@ export function BudgetsScreen() {
       Alert.alert('Chưa chọn nhãn', 'Chọn 1 nhãn để đặt hạn mức.');
       return;
     }
-    const digitsOnly = limitText.replace(/[^0-9]/g, '');
-    const limitAmount = digitsOnly === '' ? NaN : Number(digitsOnly);
-    if (Number.isNaN(limitAmount) || limitAmount <= 0) {
+    const limitAmount = parseAmountInput(limitText);
+    if (limitAmount === null || limitAmount <= 0) {
       Alert.alert('Hạn mức không hợp lệ', 'Số tiền phải lớn hơn 0.');
       return;
     }
