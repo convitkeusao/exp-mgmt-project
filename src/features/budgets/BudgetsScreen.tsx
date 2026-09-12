@@ -10,6 +10,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,6 +19,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
+import { EmptyState } from '@shared/components/EmptyState';
 import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
 import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
 import {
@@ -46,8 +48,8 @@ type BudgetSummary = {
 const today = new Date();
 
 export function BudgetsScreen() {
+  const navigation = useNavigation();
   const isDark = useColorScheme() === 'dark';
-  const toggleIconColor = isDark ? '#000000' : '#ffffff';
 
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth() + 1);
@@ -231,26 +233,55 @@ export function BudgetsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white dark:bg-black" edges={['top']}>
       <View className="flex-row items-center justify-between px-4 pt-2">
-        <Title>Hạn mức</Title>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full"
+            onPress={() => navigation.goBack()}
+            hitSlop={8}
+          >
+            <ChevronLeft
+              size={24}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
+          </Pressable>
+          <Title>Hạn mức</Title>
+        </View>
         <Pressable
-          className="h-10 w-10 items-center justify-center rounded-full bg-neutral-900 dark:bg-white"
+          className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900"
           onPress={() => (formOpen ? closeForm() : openForm())}
         >
           {formOpen ? (
-            <X size={20} color={toggleIconColor} />
+            <X
+              size={22}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
           ) : (
-            <Plus size={20} color={toggleIconColor} />
+            <Plus
+              size={22}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
           )}
         </Pressable>
       </View>
 
       <View className="mx-4 mt-3 flex-row items-center justify-between rounded-xl border border-neutral-200 px-2 py-2 dark:border-neutral-800">
         <Pressable className="p-2" onPress={goPrevMonth}>
-          <ChevronLeft size={20} color={isDark ? '#ffffff' : '#000000'} />
+          <ChevronLeft
+            size={22}
+            strokeWidth={2.5}
+            color={isDark ? '#ffffff' : '#000000'}
+          />
         </Pressable>
         <Subtitle>{formatMonthYear(viewYear, viewMonth)}</Subtitle>
         <Pressable className="p-2" onPress={goNextMonth}>
-          <ChevronRight size={20} color={isDark ? '#ffffff' : '#000000'} />
+          <ChevronRight
+            size={22}
+            strokeWidth={2.5}
+            color={isDark ? '#ffffff' : '#000000'}
+          />
         </Pressable>
       </View>
 
@@ -275,16 +306,14 @@ export function BudgetsScreen() {
                     key={category.id}
                     onPress={() => selectCategoryInForm(category.id)}
                     className={`items-center rounded-full border-2 p-1 ${
-                      selected
-                        ? 'border-neutral-900 dark:border-white'
-                        : 'border-transparent'
+                      selected ? 'border-teal-600' : 'border-transparent'
                     }`}
                   >
                     <View
                       className="h-10 w-10 items-center justify-center rounded-full"
                       style={{ backgroundColor: category.color }}
                     >
-                      <Icon size={18} color="#ffffff" />
+                      <Icon size={20} strokeWidth={2.5} color="#ffffff" />
                     </View>
                   </Pressable>
                 );
@@ -318,11 +347,11 @@ export function BudgetsScreen() {
           />
 
           <Pressable
-            className="mt-4 items-center rounded-lg bg-neutral-900 py-2.5 dark:bg-white"
+            className="mt-4 items-center rounded-lg bg-teal-600 py-2.5"
             onPress={handleSubmit}
             disabled={submitting || !selectedCategoryId || !limitText.trim()}
           >
-            <Body className="font-lato-bold text-white dark:text-black">
+            <Body className="font-lato-bold text-white">
               {submitting ? 'Đang lưu...' : 'Lưu hạn mức'}
             </Body>
           </Pressable>
@@ -339,9 +368,10 @@ export function BudgetsScreen() {
           keyExtractor={item => item.effective.id}
           contentContainerClassName="gap-3 px-4 py-4"
           ListEmptyComponent={
-            <Caption className="mt-8 text-center">
-              Chưa đặt hạn mức nào cho tháng này.
-            </Caption>
+            <EmptyState
+              title="Chưa có hạn mức nào"
+              description="Đặt hạn mức chi tiêu cho từng nhãn để theo dõi ngân sách hàng tháng."
+            />
           }
           renderItem={({ item }) => {
             const Icon = ICON_MAP[item.category.icon] ?? Circle;
@@ -360,7 +390,7 @@ export function BudgetsScreen() {
                     className="h-10 w-10 items-center justify-center rounded-full"
                     style={{ backgroundColor: item.category.color }}
                   >
-                    <Icon size={18} color="#ffffff" />
+                    <Icon size={20} strokeWidth={2.5} color="#ffffff" />
                   </View>
                   <View className="ml-3 flex-1">
                     <Body className="font-lato-bold">{item.category.name}</Body>
@@ -371,7 +401,7 @@ export function BudgetsScreen() {
                     </Caption>
                   </View>
                   <Pressable className="p-2" onPress={() => handleDelete(item)}>
-                    <Trash2 size={18} color="#EF4444" />
+                    <Trash2 size={20} strokeWidth={2.5} color="#EF4444" />
                   </Pressable>
                 </View>
                 <View className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">

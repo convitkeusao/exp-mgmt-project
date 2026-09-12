@@ -4,6 +4,7 @@ export type Transaction = {
   id: string;
   type: TransactionType;
   amount: number;
+  accountId: string;
   categoryId: string | null;
   note: string;
   date: number;
@@ -16,6 +17,7 @@ export type TransactionRow = {
   id: string;
   type: string;
   amount: number;
+  accountId: string;
   categoryId: string | null;
   note: string;
   date: number;
@@ -29,14 +31,19 @@ export type TransactionRow = {
 export type CreateTransactionInput = {
   type: TransactionType;
   amount: number;
+  accountId: string;
   categoryId?: string | null;
   note?: string;
   date: number;
 };
 
+// Cho sửa cả `accountId`/`type`/`amount` — updateTransaction() tự đảo hiệu ứng số dư cũ (trên
+// ví cũ) và áp lại hiệu ứng mới (trên ví mới, có thể là cùng 1 ví hoặc khác), nên đổi ví hay
+// chỉ đổi số tiền đều xử lý thống nhất bằng 1 logic, không cần tách riêng.
 export type UpdateTransactionInput = Partial<{
   type: TransactionType;
   amount: number;
+  accountId: string;
   categoryId: string | null;
   note: string;
   date: number;

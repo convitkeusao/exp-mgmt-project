@@ -162,6 +162,18 @@ export const ICON_KEYS = Object.keys(ICON_MAP);
 
 export const DEFAULT_ICON = 'wallet';
 
+// Tài khoản/ví chỉ nên chọn trong nhóm icon liên quan tới tiền/ngân hàng — không cho chọn
+// hết 69 icon dùng chung cho nhãn chi tiêu (ăn uống, giải trí,...), tránh lạc chủ đề.
+export const ACCOUNT_ICON_KEYS = [
+  'wallet',
+  'banknote',
+  'credit-card',
+  'piggy-bank',
+  'landmark',
+  'building',
+  'smartphone',
+];
+
 export const COLOR_OPTIONS = [
   '#EF4444', // red
   '#F97316', // orange
@@ -186,3 +198,17 @@ export const COLOR_OPTIONS = [
 ];
 
 export const DEFAULT_COLOR = COLOR_OPTIONS[10]; // blue
+
+// Bảng màu riêng cho tài khoản/ví — thu gọn còn 1 hàng, ưu tiên màu chủ đạo (teal) làm mặc
+// định, tránh xổ ra 20 màu như nhãn chi tiêu gây rối mắt.
+export const ACCOUNT_COLOR_OPTIONS = [
+  '#0D9488', // teal (màu chủ đạo)
+  '#2563EB', // blue
+  '#16A34A', // green
+  '#D97706', // amber
+  '#7C3AED', // violet
+  '#DB2777', // pink
+  '#4B5563', // gray
+];
+
+export const DEFAULT_ACCOUNT_COLOR = ACCOUNT_COLOR_OPTIONS[0]; // teal
