@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   SectionList,
   Switch,
@@ -10,24 +8,21 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react-native';
-import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
-import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
-import { formatDate, parseDateInput } from '@shared/utils/date';
-import { cancelReminder, scheduleReminder } from './api/reminderService';
+import { useNavigation } from '@react-navigation/native';
 import {
-  createPlan,
-  deletePlan,
-  listPlans,
-  updatePlan,
-} from './api/plansRepository';
+  Check,
+  ChevronLeft,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react-native';
+import { EmptyState } from '@shared/components/EmptyState';
+import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
+import { formatCurrency } from '@shared/utils/currency';
+import { formatDate } from '@shared/utils/date';
+import { usePlansScreen, type PlanFilter } from './usePlansScreen';
 import type { Plan, PlanStatus, PlanType } from './types';
-
-type Section = {
-  title: string;
-  type: PlanType;
-  data: Plan[];
-};
 
 const TYPE_LABEL: Record<PlanType, string> = {
   borrow: 'Vay',
@@ -41,252 +36,81 @@ const STATUS_LABEL: Record<PlanStatus, string> = {
   cancelled: 'Đã huỷ',
 };
 
-const FILTERS: { key: 'active' | 'done' | 'all'; label: string }[] = [
+const FILTERS: { key: PlanFilter; label: string }[] = [
   { key: 'active', label: 'Đang hoạt động' },
   { key: 'done', label: 'Đã xong' },
   { key: 'all', label: 'Tất cả' },
 ];
 
+// Toàn bộ state/logic đã chuyển qua usePlansScreen.ts — file này chỉ còn nhiệm vụ
+// vẽ giao diện dựa trên những gì hook trả về.
 export function PlansScreen() {
+  const navigation = useNavigation();
   const isDark = useColorScheme() === 'dark';
-  const toggleIconColor = isDark ? '#000000' : '#ffffff';
-
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'active' | 'done' | 'all'>('active');
-
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
-  const [type, setType] = useState<PlanType>('borrow');
-  const [name, setName] = useState('');
-  const [amountText, setAmountText] = useState('');
-  const [note, setNote] = useState('');
-  const [startDateText, setStartDateText] = useState(formatDate(Date.now()));
-  const [dueDateText, setDueDateText] = useState('');
-  const [hasReminder, setHasReminder] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setPlans(await listPlans());
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const filteredPlans = useMemo(() => {
-    if (filter === 'all') return plans;
-    if (filter === 'active') return plans.filter(p => p.status === 'active');
-    return plans.filter(p => p.status === 'done');
-  }, [plans, filter]);
-
-  const sections: Section[] = useMemo(() => {
-    const types: PlanType[] = ['borrow', 'lend', 'saving'];
-    return types
-      .map(t => ({
-        title: TYPE_LABEL[t],
-        type: t,
-        data: filteredPlans.filter(p => p.type === t),
-      }))
-      .filter(section => section.data.length > 0);
-  }, [filteredPlans]);
-
-  const resetForm = () => {
-    setEditingPlan(null);
-    setType('borrow');
-    setName('');
-    setAmountText('');
-    setNote('');
-    setStartDateText(formatDate(Date.now()));
-    setDueDateText('');
-    setHasReminder(false);
-  };
-
-  const openCreateForm = () => {
-    resetForm();
-    setFormOpen(true);
-  };
-
-  const openEditForm = (plan: Plan) => {
-    setEditingPlan(plan);
-    setType(plan.type);
-    setName(plan.name);
-    setAmountText(plan.amount ? String(plan.amount) : '');
-    setNote(plan.note ?? '');
-    setStartDateText(formatDate(plan.startDate));
-    setDueDateText(plan.dueDate ? formatDate(plan.dueDate) : '');
-    setHasReminder(plan.hasReminder);
-    setFormOpen(true);
-  };
-
-  const closeForm = () => {
-    setFormOpen(false);
-    resetForm();
-  };
-
-  const handleSubmit = async () => {
-    if (!name.trim()) {
-      Alert.alert(
-        'Thiếu tên',
-        type === 'saving' ? 'Nhập tên mục tiêu.' : 'Nhập tên người liên quan.',
-      );
-      return;
-    }
-
-    let amount: number | null = null;
-    if (amountText.trim()) {
-      const parsed = parseAmountInput(amountText);
-      if (parsed === null || parsed <= 0) {
-        Alert.alert('Số tiền không hợp lệ', 'Số tiền phải lớn hơn 0.');
-        return;
-      }
-      amount = parsed;
-    } else if (type !== 'saving') {
-      Alert.alert('Thiếu số tiền', 'Vay/cho vay bắt buộc phải có số tiền.');
-      return;
-    }
-
-    const startDate = parseDateInput(startDateText);
-    if (startDate === null) {
-      Alert.alert(
-        'Ngày bắt đầu không hợp lệ',
-        'Nhập đúng định dạng DD/MM/YYYY.',
-      );
-      return;
-    }
-
-    let dueDate: number | null = null;
-    if (dueDateText.trim()) {
-      dueDate = parseDateInput(dueDateText);
-      if (dueDate === null) {
-        Alert.alert('Hạn không hợp lệ', 'Nhập đúng định dạng DD/MM/YYYY.');
-        return;
-      }
-      if (dueDate < startDate) {
-        Alert.alert('Hạn không hợp lệ', 'Hạn phải từ ngày bắt đầu trở đi.');
-        return;
-      }
-    }
-
-    if (hasReminder && dueDate === null) {
-      Alert.alert('Cần có hạn', 'Bật nhắc nhở thì phải nhập ngày đến hạn.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      if (editingPlan) {
-        let reminderNotificationId = editingPlan.reminderNotificationId;
-        if (hasReminder) {
-          if (editingPlan.reminderNotificationId) {
-            await cancelReminder(editingPlan.reminderNotificationId);
-          }
-          reminderNotificationId = await scheduleReminder({
-            id: editingPlan.id,
-            name: name.trim(),
-            dueDate: dueDate as number,
-          });
-        } else if (editingPlan.reminderNotificationId) {
-          await cancelReminder(editingPlan.reminderNotificationId);
-          reminderNotificationId = null;
-        }
-
-        await updatePlan(editingPlan.id, {
-          name: name.trim(),
-          amount,
-          note: note.trim() || null,
-          startDate,
-          dueDate,
-          hasReminder,
-          reminderNotificationId,
-        });
-      } else {
-        const created = await createPlan({
-          type,
-          name: name.trim(),
-          amount,
-          note: note.trim() || null,
-          startDate,
-          dueDate,
-        });
-        if (hasReminder && dueDate !== null) {
-          const notificationId = await scheduleReminder({
-            id: created.id,
-            name: created.name,
-            dueDate,
-          });
-          await updatePlan(created.id, {
-            hasReminder: true,
-            reminderNotificationId: notificationId,
-          });
-        }
-      }
-      closeForm();
-      await load();
-    } catch (error) {
-      console.error('Lỗi lưu kế hoạch:', error);
-      Alert.alert('Lỗi', 'Không thể lưu, thử lại sau.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleMarkDone = async (plan: Plan) => {
-    try {
-      if (plan.reminderNotificationId) {
-        await cancelReminder(plan.reminderNotificationId);
-      }
-      await updatePlan(plan.id, {
-        status: 'done',
-        hasReminder: false,
-        reminderNotificationId: null,
-      });
-      await load();
-    } catch (error) {
-      console.error('Lỗi cập nhật trạng thái:', error);
-      Alert.alert('Lỗi', 'Không thể cập nhật.');
-    }
-  };
-
-  const handleDelete = (plan: Plan) => {
-    Alert.alert('Xoá?', `Xoá "${plan.name}"? Không thể hoàn tác.`, [
-      { text: 'Huỷ', style: 'cancel' },
-      {
-        text: 'Xoá',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            if (plan.reminderNotificationId) {
-              await cancelReminder(plan.reminderNotificationId);
-            }
-            await deletePlan(plan.id);
-            await load();
-          } catch (error) {
-            console.error('Lỗi xoá:', error);
-            Alert.alert('Lỗi', 'Không thể xoá.');
-          }
-        },
-      },
-    ]);
-  };
+  const plansScreen = usePlansScreen();
+  const {
+    loading,
+    filter,
+    sections,
+    formOpen,
+    editingPlan,
+    type,
+    name,
+    amountText,
+    note,
+    startDateText,
+    dueDateText,
+    hasReminder,
+    submitting,
+    setFilter,
+    setType,
+    setName,
+    setAmountText,
+    setNote,
+    setStartDateText,
+    setDueDateText,
+    setHasReminder,
+    openCreateForm,
+    openEditForm,
+    closeForm,
+    handleSubmit,
+    handleMarkDone,
+    handleDelete,
+  } = plansScreen;
 
   return (
     <SafeAreaView className="flex-1 bg-white dark:bg-black" edges={['top']}>
       <View className="flex-row items-center justify-between px-4 pt-2">
-        <Title>Vay / Cho vay / Tiết kiệm</Title>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full"
+            onPress={() => navigation.goBack()}
+            hitSlop={8}
+          >
+            <ChevronLeft
+              size={24}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
+          </Pressable>
+          <Title>Vay / Cho vay / Tiết kiệm</Title>
+        </View>
         <Pressable
-          className="h-10 w-10 items-center justify-center rounded-full bg-neutral-900 dark:bg-white"
+          className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900"
           onPress={() => (formOpen ? closeForm() : openCreateForm())}
         >
           {formOpen ? (
-            <X size={20} color={toggleIconColor} />
+            <X
+              size={22}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
           ) : (
-            <Plus size={20} color={toggleIconColor} />
+            <Plus
+              size={22}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
           )}
         </Pressable>
       </View>
@@ -298,15 +122,11 @@ export function PlansScreen() {
             onPress={() => setFilter(f.key)}
             className={`rounded-full border px-3 py-1.5 ${
               filter === f.key
-                ? 'border-neutral-900 bg-neutral-900 dark:border-white dark:bg-white'
+                ? 'border-teal-600 bg-teal-600'
                 : 'border-neutral-300 dark:border-neutral-700'
             }`}
           >
-            <Caption
-              className={
-                filter === f.key ? 'text-white dark:text-black' : undefined
-              }
-            >
+            <Caption className={filter === f.key ? 'text-white' : undefined}>
               {f.label}
             </Caption>
           </Pressable>
@@ -327,15 +147,11 @@ export function PlansScreen() {
                   onPress={() => setType(t)}
                   className={`flex-1 items-center rounded-lg border py-2 ${
                     type === t
-                      ? 'border-neutral-900 bg-neutral-900 dark:border-white dark:bg-white'
+                      ? 'border-teal-600 bg-teal-600'
                       : 'border-neutral-300 dark:border-neutral-700'
                   }`}
                 >
-                  <Body
-                    className={
-                      type === t ? 'text-white dark:text-black' : undefined
-                    }
-                  >
+                  <Body className={type === t ? 'text-white' : undefined}>
                     {TYPE_LABEL[t]}
                   </Body>
                 </Pressable>
@@ -405,11 +221,11 @@ export function PlansScreen() {
           />
 
           <Pressable
-            className="mt-4 items-center rounded-lg bg-neutral-900 py-2.5 dark:bg-white"
+            className="mt-4 items-center rounded-lg bg-teal-600 py-2.5"
             onPress={handleSubmit}
             disabled={submitting || !name.trim()}
           >
-            <Body className="font-lato-bold text-white dark:text-black">
+            <Body className="font-lato-bold text-white">
               {submitting ? 'Đang lưu...' : 'Lưu'}
             </Body>
           </Pressable>
@@ -427,12 +243,15 @@ export function PlansScreen() {
           contentContainerClassName="px-4 py-4"
           stickySectionHeadersEnabled={false}
           ListEmptyComponent={
-            <Caption className="mt-8 text-center">Không có mục nào.</Caption>
+            <EmptyState
+              title="Chưa có khoản nào"
+              description="Thêm khoản vay, cho vay hoặc mục tiêu tiết kiệm để bắt đầu theo dõi."
+            />
           }
           renderSectionHeader={({ section }) => (
             <Subtitle className="mb-2 mt-4">{section.title}</Subtitle>
           )}
-          renderItem={({ item }) => {
+          renderItem={({ item }: { item: Plan }) => {
             const overdue =
               item.status === 'active' &&
               item.dueDate !== null &&
@@ -465,14 +284,18 @@ export function PlansScreen() {
                       className="p-2"
                       onPress={() => handleMarkDone(item)}
                     >
-                      <Check size={18} color="#22C55E" />
+                      <Check size={20} strokeWidth={2.5} color="#22C55E" />
                     </Pressable>
                   )}
                   <Pressable className="p-2" onPress={() => openEditForm(item)}>
-                    <Pencil size={18} color={isDark ? '#ffffff' : '#000000'} />
+                    <Pencil
+                      size={20}
+                      strokeWidth={2.5}
+                      color={isDark ? '#ffffff' : '#000000'}
+                    />
                   </Pressable>
                   <Pressable className="p-2" onPress={() => handleDelete(item)}>
-                    <Trash2 size={18} color="#EF4444" />
+                    <Trash2 size={20} strokeWidth={2.5} color="#EF4444" />
                   </Pressable>
                 </View>
               </View>

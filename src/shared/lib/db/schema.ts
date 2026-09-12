@@ -3,9 +3,17 @@ export const SCHEMA_SQL = `
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
 
+    -- Bảng key-value nhỏ cho các cờ trạng thái của app (VD: đã xem màn welcome chưa),
+    -- không cần model riêng vì chỉ là vài cờ đơn giản.
+    CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS accounts (
         id TEXT PRIMARY KEY NOT NULL,
         name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 50),
+        nameLower TEXT NOT NULL,
         balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
         icon TEXT NOT NULL,
         color TEXT NOT NULL,
@@ -16,12 +24,16 @@ export const SCHEMA_SQL = `
         updatedAt INTEGER NOT NULL
     );
 
+    -- SQLite "COLLATE NOCASE" chỉ chuẩn hoá chữ ASCII (a-z), KHÔNG xử lý chữ có dấu tiếng
+    -- Việt (VD "Ví" vs "VÍ" không bị coi là trùng nếu dùng NOCASE). Nên tự chuẩn hoá chữ
+    -- thường bằng JS (.toLowerCase() xử lý Unicode đúng) ở tầng repository, lưu vào cột
+    -- nameLower riêng, rồi đánh UNIQUE trên cột đó thay vì dùng COLLATE NOCASE trên 'name'.
     CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_name_unique
-    ON accounts(name COLLATE NOCASE)
+    ON accounts(nameLower)
     WHERE isArchived = 0;
 
     CREATE TRIGGER IF NOT EXISTS trg_accounts_block_rename
-    BEFORE UPDATE OF name ON accounts
+    BEFORE UPDATE OF name, nameLower ON accounts
     WHEN OLD.isSystem = 1
     BEGIN
         SELECT RAISE(IGNORE);
@@ -34,11 +46,11 @@ export const SCHEMA_SQL = `
         SELECT RAISE(IGNORE);
     END;
 
-    INSERT OR IGNORE INTO accounts (id, name, balance, icon, color, isSystem, createdAt, updatedAt) VALUES
-    ('cash', 'Tiền mặt', 0, 'wallet', '#16A34A', 1, strftime('%s','now')*1000, strftime('%s','now')*1000);
+    INSERT OR IGNORE INTO accounts (id, name, nameLower, balance, icon, color, isSystem, createdAt, updatedAt) VALUES
+    ('cash', 'Tiền mặt', 'tiền mặt', 0, 'wallet', '#16A34A', 1, strftime('%s','now')*1000, strftime('%s','now')*1000);
 
     CREATE TABLE IF NOT EXISTS category_groups (
-        id TEXT PRIMARY KEY NOT NULL CHECK (id IN ('ess', 'gro', 'lif', 'sav', 'sys')),
+        id TEXT PRIMARY KEY NOT NULL CHECK (id IN ('ess', 'gro', 'lif', 'sav')),
         name TEXT NOT NULL,
         sortOrder INTEGER NOT NULL DEFAULT 0,
         isSystem INTEGER NOT NULL DEFAULT 0
@@ -60,12 +72,11 @@ export const SCHEMA_SQL = `
     ('ess', 'Nhu cầu thiết yếu', 1, 0),
     ('gro', 'Học tập & Bản thân', 2, 0),
     ('lif', 'Sở thích & Hưởng thụ', 3, 0),
-    ('sav', 'Tích lũy & Dự phòng', 4, 0),
-    ('sys', 'Cảnh báo', 5, 1);
+    ('sav', 'Tích lũy & Dự phòng', 4, 0);
 
     CREATE TABLE IF NOT EXISTS categories (
         id TEXT PRIMARY KEY NOT NULL,
-        groupId TEXT NOT NULL CHECK (groupId IN ('ess', 'gro', 'lif', 'sav', 'sys')),
+        groupId TEXT NOT NULL CHECK (groupId IN ('ess', 'gro', 'lif', 'sav')),
         name TEXT NOT NULL,
         icon TEXT NOT NULL,
         color TEXT NOT NULL,
@@ -111,13 +122,13 @@ export const SCHEMA_SQL = `
     ('sav_emergency', 'sav', 'Khẩn cấp', 'shield-alert', '#22C55E', 1, strftime('%s','now')*1000, strftime('%s','now')*1000),
     ('sav_invest', 'sav', 'Đầu tư', 'trending-up', '#22C55E', 1, strftime('%s','now')*1000, strftime('%s','now')*1000),
     ('sav_goal', 'sav', 'Mục tiêu', 'target', '#22C55E', 1, strftime('%s','now')*1000, strftime('%s','now')*1000),
-    ('sav_insurance', 'sav', 'Bảo hiểm', 'shield-check', '#22C55E', 1, strftime('%s','now')*1000, strftime('%s','now')*1000),
-    ('warning', 'sys', 'Cảnh báo', 'alert-triangle', '#EF4444', 1, strftime('%s','now')*1000, strftime('%s','now')*1000);
+    ('sav_insurance', 'sav', 'Bảo hiểm', 'shield-check', '#22C55E', 1, strftime('%s','now')*1000, strftime('%s','now')*1000);
 
     CREATE TABLE IF NOT EXISTS transactions (
         id TEXT PRIMARY KEY NOT NULL,
         type TEXT NOT NULL CHECK (type IN ('in', 'out')),
         amount INTEGER NOT NULL CHECK (amount > 0),
+        accountId TEXT NOT NULL,
         categoryId TEXT,
         note TEXT NOT NULL DEFAULT '',
         date INTEGER NOT NULL,
@@ -125,10 +136,12 @@ export const SCHEMA_SQL = `
         sourceRefType TEXT CHECK (sourceRefType IS NULL OR sourceRefType IN ('plan')),
         sourceRefId TEXT,
         CHECK ((sourceRefType IS NULL) = (sourceRefId IS NULL)),
+        FOREIGN KEY (accountId) REFERENCES accounts(id),
         FOREIGN KEY (categoryId) REFERENCES categories(id)
     );
 
     CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
+    CREATE INDEX IF NOT EXISTS idx_transactions_accountId ON transactions(accountId);
     CREATE INDEX IF NOT EXISTS idx_transactions_categoryId ON transactions(categoryId);
     CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions(type);
     CREATE INDEX IF NOT EXISTS idx_transactions_sourceRef ON transactions(sourceRefType, sourceRefId);
@@ -168,4 +181,43 @@ export const SCHEMA_SQL = `
     CREATE INDEX IF NOT EXISTS idx_plans_type ON plans(type);
     CREATE INDEX IF NOT EXISTS idx_plans_status ON plans(status);
     CREATE INDEX IF NOT EXISTS idx_plans_dueDate ON plans(dueDate);
+
+    -- Di trú cho máy đã cài từ trước khi bỏ nhóm/nhãn hệ thống "Cảnh báo" (id 'sys'/'warning') —
+    -- thay bằng hệ thống thông báo riêng (notificationsRepository). Phải chạy sau khi mọi bảng
+    -- đã tồn tại, và tạm bỏ trigger chặn xoá vì các row này có isSystem=1. Trên máy cài mới hoàn
+    -- toàn, seed ở trên không còn 'sys'/'warning' nữa nên các lệnh dưới đều là no-op.
+    DROP TRIGGER IF EXISTS trg_category_groups_block_update;
+    DROP TRIGGER IF EXISTS trg_category_groups_block_delete;
+    DROP TRIGGER IF EXISTS trg_categories_block_update;
+    DROP TRIGGER IF EXISTS trg_categories_block_delete;
+    UPDATE transactions SET categoryId = NULL WHERE categoryId = 'warning';
+    DELETE FROM budgets WHERE categoryId = 'warning';
+    DELETE FROM categories WHERE groupId = 'sys' OR id = 'warning';
+    DELETE FROM category_groups WHERE id = 'sys';
+
+    CREATE TRIGGER IF NOT EXISTS trg_category_groups_block_update
+    BEFORE UPDATE ON category_groups
+    BEGIN
+        SELECT RAISE(IGNORE);
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS trg_category_groups_block_delete
+    BEFORE DELETE ON category_groups
+    BEGIN
+        SELECT RAISE(IGNORE);
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS trg_categories_block_update
+    BEFORE UPDATE ON categories
+    WHEN OLD.isSystem = 1
+    BEGIN
+        SELECT RAISE(IGNORE);
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS trg_categories_block_delete
+    BEFORE DELETE ON categories
+    WHEN OLD.isSystem = 1
+    BEGIN
+        SELECT RAISE(IGNORE);
+    END;
 `;

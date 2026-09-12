@@ -10,7 +10,8 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Pencil, Plus, Tag, Trash2, X } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import { ChevronLeft, Pencil, Plus, Tag, Trash2, X } from 'lucide-react-native';
 import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
 import {
   COLOR_OPTIONS,
@@ -35,8 +36,8 @@ type Section = {
 };
 
 export function CategoriesScreen() {
+  const navigation = useNavigation();
   const isDark = useColorScheme() === 'dark';
-  const toggleIconColor = isDark ? '#000000' : '#ffffff';
 
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -168,15 +169,36 @@ export function CategoriesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white dark:bg-black" edges={['top']}>
       <View className="flex-row items-center justify-between px-4 pt-2">
-        <Title>Nhãn chi tiêu</Title>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full"
+            onPress={() => navigation.goBack()}
+            hitSlop={8}
+          >
+            <ChevronLeft
+              size={24}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
+          </Pressable>
+          <Title>Nhãn chi tiêu</Title>
+        </View>
         <Pressable
-          className="h-10 w-10 items-center justify-center rounded-full bg-neutral-900 dark:bg-white"
+          className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900"
           onPress={() => (formOpen ? closeForm() : openCreateForm())}
         >
           {formOpen ? (
-            <X size={20} color={toggleIconColor} />
+            <X
+              size={22}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
           ) : (
-            <Plus size={20} color={toggleIconColor} />
+            <Plus
+              size={22}
+              strokeWidth={2.5}
+              color={isDark ? '#ffffff' : '#000000'}
+            />
           )}
         </Pressable>
       </View>
@@ -202,16 +224,12 @@ export function CategoriesScreen() {
                 onPress={() => setGroupId(group.id)}
                 className={`rounded-full border px-3 py-1.5 ${
                   groupId === group.id
-                    ? 'border-neutral-900 bg-neutral-900 dark:border-white dark:bg-white'
+                    ? 'border-teal-600 bg-teal-600'
                     : 'border-neutral-300 dark:border-neutral-700'
                 }`}
               >
                 <Body
-                  className={
-                    groupId === group.id
-                      ? 'text-white dark:text-black'
-                      : undefined
-                  }
+                  className={groupId === group.id ? 'text-white' : undefined}
                 >
                   {group.name}
                 </Body>
@@ -233,13 +251,11 @@ export function CategoriesScreen() {
                     key={key}
                     onPress={() => setIcon(key)}
                     className={`h-10 w-10 items-center justify-center rounded-full border-2 ${
-                      icon === key
-                        ? 'border-neutral-900 dark:border-white'
-                        : 'border-transparent'
+                      icon === key ? 'border-teal-600' : 'border-transparent'
                     }`}
                     style={{ backgroundColor: color }}
                   >
-                    <Icon size={18} color="#ffffff" />
+                    <Icon size={20} strokeWidth={2.5} color="#ffffff" />
                   </Pressable>
                 );
               })}
@@ -247,27 +263,31 @@ export function CategoriesScreen() {
           </ScrollView>
 
           <Caption className="mt-3">Màu</Caption>
-          <View className="mt-1 flex-row flex-wrap gap-2">
-            {COLOR_OPTIONS.map(hex => (
-              <Pressable
-                key={hex}
-                onPress={() => setColor(hex)}
-                className={`h-8 w-8 rounded-full border-2 ${
-                  color === hex
-                    ? 'border-neutral-900 dark:border-white'
-                    : 'border-transparent'
-                }`}
-                style={{ backgroundColor: hex }}
-              />
-            ))}
-          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="mt-1"
+          >
+            <View className="flex-row gap-2">
+              {COLOR_OPTIONS.map(hex => (
+                <Pressable
+                  key={hex}
+                  onPress={() => setColor(hex)}
+                  className={`h-8 w-8 rounded-full border-2 ${
+                    color === hex ? 'border-teal-600' : 'border-transparent'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </View>
+          </ScrollView>
 
           <Pressable
-            className="mt-4 items-center rounded-lg bg-neutral-900 py-2.5 dark:bg-white"
+            className="mt-4 items-center rounded-lg bg-teal-600 py-2.5"
             onPress={handleSubmit}
             disabled={submitting || !name.trim() || !groupId}
           >
-            <Body className="font-lato-bold text-white dark:text-black">
+            <Body className="font-lato-bold text-white">
               {submitting
                 ? 'Đang lưu...'
                 : editingCategory
@@ -299,7 +319,7 @@ export function CategoriesScreen() {
                   className="h-10 w-10 items-center justify-center rounded-full"
                   style={{ backgroundColor: item.color }}
                 >
-                  <Icon size={18} color="#ffffff" />
+                  <Icon size={20} strokeWidth={2.5} color="#ffffff" />
                 </View>
                 <View className="ml-3 flex-1">
                   <Body className="font-lato-bold">{item.name}</Body>
@@ -312,7 +332,8 @@ export function CategoriesScreen() {
                       onPress={() => openEditForm(item)}
                     >
                       <Pencil
-                        size={18}
+                        size={20}
+                        strokeWidth={2.5}
                         color={isDark ? '#ffffff' : '#000000'}
                       />
                     </Pressable>
@@ -320,7 +341,7 @@ export function CategoriesScreen() {
                       className="p-2"
                       onPress={() => handleDelete(item)}
                     >
-                      <Trash2 size={18} color="#EF4444" />
+                      <Trash2 size={20} strokeWidth={2.5} color="#EF4444" />
                     </Pressable>
                   </>
                 )}

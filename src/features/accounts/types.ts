@@ -38,3 +38,7 @@ export type UpdateAccountInput = Partial<{
   balance: number;
   note: string | null;
 }>;
+
+// Kết quả deleteAccount: 'deleted' nếu xoá cứng thành công (ví chưa từng có giao dịch nào),
+// 'archived' nếu bị FK chặn (đã có transactions tham chiếu) nên tự động ẩn thay vì xoá.
+export type DeleteAccountResult = 'deleted' | 'archived';
