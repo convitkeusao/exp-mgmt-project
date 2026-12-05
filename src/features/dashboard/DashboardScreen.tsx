@@ -269,9 +269,7 @@ export function DashboardScreen() {
         <Pressable
           accessibilityRole="button"
           className="mt-4 rounded-lg bg-teal-600 px-5 py-3"
-          onPress={() => {
-            void load();
-          }}
+          onPress={load}
         >
           <Body className="font-lato-bold text-white">Thử lại</Body>
         </Pressable>
