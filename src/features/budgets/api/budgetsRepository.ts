@@ -1,7 +1,16 @@
 import { db } from '@shared/lib/db/client';
 import { generateId } from '@shared/lib/db/sqlHelpers';
+import { isValidVndAmount } from '@shared/utils/currency';
 import type { DateRange } from '@features/transactions/types';
 import type { EffectiveBudget, SetBudgetInput } from '../types';
+
+function assertMonthKey(monthKey: number): void {
+  const year = Math.floor(monthKey / 100);
+  const month = monthKey % 100;
+  if (!Number.isSafeInteger(monthKey) || year < 1 || month < 1 || month > 12) {
+    throw new Error('Tháng áp dụng hạn mức không hợp lệ.');
+  }
+}
 
 // "Carry-forward": với mỗi categoryId, lấy dòng có effectiveMonth GẦN NHẤT nhưng <= targetMonth.
 // Tháng nào user không sửa lại thì tự động dùng giá trị của lần sửa gần nhất trước đó — không
@@ -9,6 +18,7 @@ import type { EffectiveBudget, SetBudgetInput } from '../types';
 export async function getEffectiveBudgets(
   targetMonth: number,
 ): Promise<EffectiveBudget[]> {
+  assertMonthKey(targetMonth);
   const result = await db.execute(
     `SELECT b.id, b.categoryId, b.effectiveMonth, b.limitAmount, b.note
      FROM budgets b
@@ -49,26 +59,41 @@ export async function getSpendingByCategory(
 // Upsert theo đúng UNIQUE(categoryId, effectiveMonth) của schema: tháng đó đã có hạn mức thì
 // sửa tại chỗ (giữ nguyên id/createdAt gốc), chưa có thì tạo dòng mới.
 export async function setBudget(input: SetBudgetInput): Promise<void> {
+  assertMonthKey(input.effectiveMonth);
+  if (!isValidVndAmount(input.limitAmount)) {
+    throw new Error('Hạn mức phải là số nguyên VND lớn hơn 0.');
+  }
+
   const now = Date.now();
   const id = generateId('bud');
 
-  await db.execute(
-    `INSERT INTO budgets (id, categoryId, effectiveMonth, limitAmount, note, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (categoryId, effectiveMonth) DO UPDATE SET
-       limitAmount = excluded.limitAmount,
-       note = excluded.note,
-       updatedAt = excluded.updatedAt`,
-    [
-      id,
-      input.categoryId,
-      input.effectiveMonth,
-      input.limitAmount,
-      input.note ?? null,
-      now,
-      now,
-    ],
-  );
+  await db.transaction(async tx => {
+    const categoryResult = await tx.execute(
+      'SELECT id FROM categories WHERE id = ? AND isArchived = 0',
+      [input.categoryId],
+    );
+    if (categoryResult.rows.length === 0) {
+      throw new Error('Không thể đặt hạn mức cho nhãn đã ẩn.');
+    }
+
+    await tx.execute(
+      `INSERT INTO budgets (id, categoryId, effectiveMonth, limitAmount, note, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (categoryId, effectiveMonth) DO UPDATE SET
+         limitAmount = excluded.limitAmount,
+         note = excluded.note,
+         updatedAt = excluded.updatedAt`,
+      [
+        id,
+        input.categoryId,
+        input.effectiveMonth,
+        input.limitAmount,
+        input.note ?? null,
+        now,
+        now,
+      ],
+    );
+  });
 }
 
 export async function deleteBudgetEntry(id: string): Promise<void> {

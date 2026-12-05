@@ -21,7 +21,7 @@ import {
 } from 'lucide-react-native';
 import { EmptyState } from '@shared/components/EmptyState';
 import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
-import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
+import { formatCurrency, parseVndAmountInput } from '@shared/utils/currency';
 import {
   endOfMonth,
   formatMonthYear,
@@ -71,7 +71,7 @@ export function BudgetsScreen() {
   const currentMonthKey = monthKey(viewYear, viewMonth);
 
   const selectableCategories = useMemo(
-    () => categories.filter(c => !c.isSystem),
+    () => categories.filter(c => !c.isArchived),
     [categories],
   );
 
@@ -93,7 +93,7 @@ export function BudgetsScreen() {
         to: endOfMonth(viewYear, viewMonth),
       };
       const [categoryList, budgets, spendingMap] = await Promise.all([
-        listCategories(),
+        listCategories(true),
         getEffectiveBudgets(currentMonthKey),
         getSpendingByCategory(range),
       ]);
@@ -177,9 +177,12 @@ export function BudgetsScreen() {
       Alert.alert('Chưa chọn nhãn', 'Chọn 1 nhãn để đặt hạn mức.');
       return;
     }
-    const limitAmount = parseAmountInput(limitText);
+    const limitAmount = parseVndAmountInput(limitText);
     if (limitAmount === null || limitAmount <= 0) {
-      Alert.alert('Hạn mức không hợp lệ', 'Số tiền phải lớn hơn 0.');
+      Alert.alert(
+        'Hạn mức không hợp lệ',
+        'Nhập số nguyên VND lớn hơn 0, ví dụ 120.000.',
+      );
       return;
     }
 
