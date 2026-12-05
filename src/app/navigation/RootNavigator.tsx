@@ -11,23 +11,32 @@ import { TabBarWithQuickAction } from './TabBarWithQuickAction';
 import { AccountFormScreen } from '@features/accounts/AccountFormScreen';
 import { AccountsScreen } from '@features/accounts/AccountsScreen';
 import type { Account } from '@features/accounts/types';
+import { BackupScreen } from '@features/backup/BackupScreen';
+import { RestoreScreen } from '@features/backup/RestoreScreen';
 import { BudgetsScreen } from '@features/budgets/BudgetsScreen';
 import { CategoriesScreen } from '@features/categories/CategoriesScreen';
+import { ContactsScreen } from '@features/contacts/ContactsScreen';
 import { DashboardScreen } from '@features/dashboard/DashboardScreen';
 import { ManageScreen } from '@features/manage/ManageScreen';
 import { NotificationsScreen } from '@features/notifications/NotificationsScreen';
 import { PlansScreen } from '@features/plans/PlansScreen';
+import { ReportScreen } from '@features/reports/ReportScreen';
 import { TransactionsScreen } from '@features/transactions/TransactionsScreen';
 
-// Tab "Quản lý" là 1 stack riêng (menu -> Accounts/Categories/Budgets/Plans) vì đây đều là
-// các màn CRUD ít thao tác hàng ngày, gom chung 1 chỗ để thanh tab dưới chỉ còn 3 mục chính.
 export type ManageStackParamList = {
   ManageHome: undefined;
   Accounts: undefined;
   AccountForm: { account?: Account } | undefined;
   Categories: undefined;
   Budgets: undefined;
+  Contacts: undefined;
   Plans: undefined;
+  Loans: { planType: 'borrow' } | undefined;
+  Lending: { planType: 'lend' } | undefined;
+  Savings: { planType: 'saving' } | undefined;
+  Report: undefined;
+  Backup: undefined;
+  Restore: undefined;
   Notifications: undefined;
 };
 
@@ -41,7 +50,26 @@ function ManageStackNavigator() {
       <ManageStack.Screen name="AccountForm" component={AccountFormScreen} />
       <ManageStack.Screen name="Categories" component={CategoriesScreen} />
       <ManageStack.Screen name="Budgets" component={BudgetsScreen} />
+      <ManageStack.Screen name="Contacts" component={ContactsScreen} />
       <ManageStack.Screen name="Plans" component={PlansScreen} />
+      <ManageStack.Screen
+        name="Loans"
+        component={PlansScreen}
+        initialParams={{ planType: 'borrow' }}
+      />
+      <ManageStack.Screen
+        name="Lending"
+        component={PlansScreen}
+        initialParams={{ planType: 'lend' }}
+      />
+      <ManageStack.Screen
+        name="Savings"
+        component={PlansScreen}
+        initialParams={{ planType: 'saving' }}
+      />
+      <ManageStack.Screen name="Report" component={ReportScreen} />
+      <ManageStack.Screen name="Backup" component={BackupScreen} />
+      <ManageStack.Screen name="Restore" component={RestoreScreen} />
       <ManageStack.Screen
         name="Notifications"
         component={NotificationsScreen}

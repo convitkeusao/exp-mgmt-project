@@ -27,14 +27,14 @@ const TYPE_LABEL: Record<PlanType, string> = {
 
 // Toàn bộ state + hàm xử lý của màn Vay/Nợ nằm ở đây — PlansScreen.tsx chỉ còn việc
 // gọi hook này rồi vẽ JSX từ những gì hook trả về, không tự giữ state hay gọi repository.
-export function usePlansScreen() {
+export function usePlansScreen(planType?: PlanType) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<PlanFilter>('active');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
-  const [type, setType] = useState<PlanType>('borrow');
+  const [type, setType] = useState<PlanType>(planType ?? 'borrow');
   const [name, setName] = useState('');
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
@@ -63,7 +63,7 @@ export function usePlansScreen() {
   }, [plans, filter]);
 
   const sections: Section[] = useMemo(() => {
-    const types: PlanType[] = ['borrow', 'lend', 'saving'];
+    const types: PlanType[] = planType ? [planType] : ['borrow', 'lend', 'saving'];
     return types
       .map(t => ({
         title: TYPE_LABEL[t],
@@ -71,11 +71,11 @@ export function usePlansScreen() {
         data: filteredPlans.filter(p => p.type === t),
       }))
       .filter(section => section.data.length > 0);
-  }, [filteredPlans]);
+  }, [filteredPlans, planType]);
 
   const resetForm = () => {
     setEditingPlan(null);
-    setType('borrow');
+    setType(planType ?? 'borrow');
     setName('');
     setAmountText('');
     setNote('');

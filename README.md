@@ -14,10 +14,22 @@ This is a new [**React Native**](https://reactnative.dev) project, bootstrapped 
 ```
 src/
   app/          @app/*       - entry point, navigation, layout gốc
-  features/     @features/*  - mỗi tính năng 1 thư mục con (xem src/features/README.md)
-  shared/       @shared/*    - component/hook/util dùng chung (xem src/shared/README.md)
-  assets/       @assets/*    - ảnh, font (xem src/assets/README.md)
+  features/     @features/*  - màn hình và repository theo chức năng
+  shared/       @shared/*    - giao diện, tiện ích và SQLite dùng chung
+  assets/       @assets/*    - ảnh, font
 ```
+
+## Bộ khung chuyển từ `exp-mgmt`
+
+| Người phụ trách | Chức năng | Mã nguồn |
+|---|---|---|
+| Bạn 1 | Ví, ghi và quản lý giao dịch | [`accounts`](src/features/accounts), [`transactions`](src/features/transactions) |
+| Bạn 2 | Ngân sách, báo cáo, xuất và khôi phục dữ liệu | [`budgets`](src/features/budgets), [`reports`](src/features/reports), [`backup`](src/features/backup) |
+| Bạn 3 | Liên hệ, khoản vay, khoản cho vay và mục tiêu tiết kiệm | [`contacts`](src/features/contacts), [`plans`](src/features/plans) |
+
+Màn **Quản lý** có đường dẫn vào các chức năng trên. Giao dịch có tab riêng. Liên hệ có mẫu thêm và đọc dữ liệu SQLite. Báo cáo hiện tổng thu, tổng chi và chênh lệch của tháng hiện tại. Hai màn sao lưu và khôi phục đã có đường dẫn để tiếp tục triển khai luồng JSON.
+
+Khoản vay, khoản cho vay và mục tiêu tiết kiệm dùng chung bảng `plans`, tương ứng với các loại `borrow`, `lend` và `saving`. Tiếp tục phát triển trên connection trong [`src/shared/lib/db/client.ts`](src/shared/lib/db/client.ts) và schema trong [`src/shared/lib/db/schema.ts`](src/shared/lib/db/schema.ts). Sau khi cài phụ thuộc, chạy `npx tsc --noEmit` và `npm run lint` để kiểm tra mã nguồn.
 
 # Getting Started
 
@@ -85,7 +97,7 @@ This is one way to run your app — you can also build it directly from Android 
 
 Now that you have successfully run the app, let's make changes!
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+Open `src/app/App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
 
 When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
 

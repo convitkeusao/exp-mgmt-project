@@ -1,13 +1,19 @@
-import { Pressable, View, useColorScheme } from 'react-native';
+import { Pressable, ScrollView, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  Banknote,
   Bell,
   ChevronRight,
+  Download,
   HandCoins,
+  Landmark,
   PiggyBank,
   Tag,
+  TrendingUp,
+  Upload,
+  Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -20,8 +26,7 @@ type ManageNavigationProp = NativeStackNavigationProp<
 >;
 
 type MenuItem = {
-  key: keyof ManageStackParamList &
-    ('Accounts' | 'Categories' | 'Budgets' | 'Plans' | 'Notifications');
+  key: Exclude<keyof ManageStackParamList, 'ManageHome' | 'AccountForm' | 'Plans'>;
   label: string;
   description: string;
   icon: LucideIcon;
@@ -47,10 +52,46 @@ const MENU_ITEMS: MenuItem[] = [
     icon: PiggyBank,
   },
   {
-    key: 'Plans',
-    label: 'Vay / Cho vay / Tiết kiệm',
-    description: 'Theo dõi các khoản ngoài chi tiêu hàng ngày',
+    key: 'Report',
+    label: 'Báo cáo tài chính',
+    description: 'Tổng thu và chi trong tháng',
+    icon: TrendingUp,
+  },
+  {
+    key: 'Contacts',
+    label: 'Liên hệ',
+    description: 'Danh bạ tài chính',
+    icon: Users,
+  },
+  {
+    key: 'Loans',
+    label: 'Khoản vay',
+    description: 'Theo dõi các khoản cần trả',
+    icon: Landmark,
+  },
+  {
+    key: 'Lending',
+    label: 'Khoản cho vay',
+    description: 'Theo dõi các khoản cần thu hồi',
     icon: HandCoins,
+  },
+  {
+    key: 'Savings',
+    label: 'Mục tiêu tiết kiệm',
+    description: 'Theo dõi các mục tiêu tích lũy',
+    icon: Banknote,
+  },
+  {
+    key: 'Backup',
+    label: 'Xuất dữ liệu sao lưu',
+    description: 'Sao lưu dữ liệu ứng dụng',
+    icon: Download,
+  },
+  {
+    key: 'Restore',
+    label: 'Khôi phục dữ liệu',
+    description: 'Nhập dữ liệu từ bản sao lưu',
+    icon: Upload,
   },
   {
     key: 'Notifications',
@@ -70,13 +111,14 @@ export function ManageScreen() {
         <Title>Quản lý</Title>
       </View>
 
-      <View className="mt-4 gap-3 px-4">
+      <ScrollView contentContainerClassName="gap-3 px-4 pb-6 pt-4">
         {MENU_ITEMS.map(item => {
           const Icon = item.icon;
           return (
             <Pressable
               key={item.key}
               onPress={() => navigation.navigate(item.key)}
+              accessibilityRole="button"
               className="flex-row items-center rounded-xl border border-neutral-200 p-3 dark:border-neutral-800"
             >
               <View className="h-11 w-11 items-center justify-center">
@@ -98,7 +140,7 @@ export function ManageScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

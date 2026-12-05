@@ -8,7 +8,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Check,
   ChevronLeft,
@@ -17,6 +17,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
+import type { ManageStackParamList } from '@app/navigation/RootNavigator';
 import { EmptyState } from '@shared/components/EmptyState';
 import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
 import { formatCurrency } from '@shared/utils/currency';
@@ -28,6 +29,12 @@ const TYPE_LABEL: Record<PlanType, string> = {
   borrow: 'Vay',
   lend: 'Cho vay',
   saving: 'Tiết kiệm',
+};
+
+const TYPE_TITLE: Record<PlanType, string> = {
+  borrow: 'Khoản vay',
+  lend: 'Khoản cho vay',
+  saving: 'Mục tiêu tiết kiệm',
 };
 
 const STATUS_LABEL: Record<PlanStatus, string> = {
@@ -44,10 +51,15 @@ const FILTERS: { key: PlanFilter; label: string }[] = [
 
 // Toàn bộ state/logic đã chuyển qua usePlansScreen.ts — file này chỉ còn nhiệm vụ
 // vẽ giao diện dựa trên những gì hook trả về.
-export function PlansScreen() {
-  const navigation = useNavigation();
+type PlansScreenProps = NativeStackScreenProps<
+  ManageStackParamList,
+  'Plans' | 'Loans' | 'Lending' | 'Savings'
+>;
+
+export function PlansScreen({ navigation, route }: PlansScreenProps) {
   const isDark = useColorScheme() === 'dark';
-  const plansScreen = usePlansScreen();
+  const planType = route.params?.planType;
+  const plansScreen = usePlansScreen(planType);
   const {
     loading,
     filter,
@@ -93,7 +105,9 @@ export function PlansScreen() {
               color={isDark ? '#ffffff' : '#000000'}
             />
           </Pressable>
-          <Title>Vay / Cho vay / Tiết kiệm</Title>
+          <Title>
+            {planType ? TYPE_TITLE[planType] : 'Vay / Cho vay / Tiết kiệm'}
+          </Title>
         </View>
         <Pressable
           className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900"
@@ -137,7 +151,7 @@ export function PlansScreen() {
         <View className="mx-4 mt-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
           <Caption>{editingPlan ? 'Sửa' : 'Tạo mới'}</Caption>
 
-          {editingPlan ? (
+          {planType ? null : editingPlan ? (
             <Caption className="mt-2">{TYPE_LABEL[type]}</Caption>
           ) : (
             <View className="mt-2 flex-row gap-2">
