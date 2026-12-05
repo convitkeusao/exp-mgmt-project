@@ -5,6 +5,7 @@ export type Transaction = {
   type: TransactionType;
   amount: number;
   accountId: string;
+  accountName: string | null;
   categoryId: string | null;
   note: string;
   date: number;
@@ -18,6 +19,7 @@ export type TransactionRow = {
   type: string;
   amount: number;
   accountId: string;
+  accountName: string | null;
   categoryId: string | null;
   note: string;
   date: number;
