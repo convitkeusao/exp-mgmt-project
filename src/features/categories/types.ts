@@ -50,6 +50,5 @@ export type UpdateCategoryInput = Partial<{
   color: string;
 }>;
 
-// Kết quả deleteCategory: 'deleted' nếu xoá cứng thành công (nhãn chưa từng được dùng),
-// 'archived' nếu bị FK chặn (đã có transactions/budgets tham chiếu) nên tự động ẩn thay vì xoá.
+// 'archived' nghĩa là nhãn đã được ẩn vì có giao dịch hoặc hạn mức cần giữ lịch sử.
 export type DeleteCategoryResult = 'deleted' | 'archived';

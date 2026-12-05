@@ -42,9 +42,13 @@ export async function listCategoryGroups(): Promise<CategoryGroup[]> {
   return (result.rows as unknown as CategoryGroupRow[]).map(mapGroupRow);
 }
 
-export async function listCategories(): Promise<Category[]> {
+export async function listCategories(
+  includeArchived = false,
+): Promise<Category[]> {
   const result = await db.execute(
-    'SELECT * FROM categories WHERE isArchived = 0 ORDER BY groupId ASC, isSystem DESC, name ASC',
+    `SELECT * FROM categories
+     ${includeArchived ? '' : 'WHERE isArchived = 0'}
+     ORDER BY groupId ASC, isSystem DESC, name ASC`,
   );
   return (result.rows as unknown as CategoryRow[]).map(mapCategoryRow);
 }
@@ -52,50 +56,121 @@ export async function listCategories(): Promise<Category[]> {
 export async function createCategory(
   input: CreateCategoryInput,
 ): Promise<void> {
+  const name = input.name.trim();
+  if (!name || name.length > 50) {
+    throw new Error('Tên nhãn phải có từ 1 đến 50 ký tự.');
+  }
+
+  const groupResult = await db.execute(
+    'SELECT id FROM category_groups WHERE id = ? AND isSystem = 0',
+    [input.groupId],
+  );
+  if (groupResult.rows.length === 0) {
+    throw new Error('Nhóm nhãn không hợp lệ.');
+  }
+
   const now = Date.now();
   const id = generateId('cat');
 
   await db.execute(
     `INSERT INTO categories (id, groupId, name, icon, color, createdAt, updatedAt)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [id, input.groupId, input.name, input.icon, input.color, now, now],
+    [id, input.groupId, name, input.icon, input.color, now, now],
   );
 }
 
-// Nhãn hệ thống (isSystem=1, VD "Cảnh báo") có trigger chặn TOÀN BỘ UPDATE, không phân biệt
-// cột nào — khác accounts (chỉ chặn riêng name). Nên UI không được mở form sửa cho nhãn hệ
-// thống, gọi hàm này với nhãn đó sẽ bị DB âm thầm bỏ qua (RAISE IGNORE), không báo lỗi.
 export async function updateCategory(
   id: string,
   input: UpdateCategoryInput,
 ): Promise<void> {
-  const update = buildUpdateSet(input);
+  const normalizedInput = { ...input };
+  if (normalizedInput.name !== undefined) {
+    normalizedInput.name = normalizedInput.name.trim();
+    if (!normalizedInput.name || normalizedInput.name.length > 50) {
+      throw new Error('Tên nhãn phải có từ 1 đến 50 ký tự.');
+    }
+  }
+
+  const update = buildUpdateSet(normalizedInput);
   if (!update) return;
 
-  await db.execute(
-    `UPDATE categories SET ${update.setClause}, updatedAt = ? WHERE id = ?`,
-    [...update.values, Date.now(), id],
-  );
+  await db.transaction(async tx => {
+    const categoryResult = await tx.execute(
+      'SELECT isSystem, isArchived FROM categories WHERE id = ?',
+      [id],
+    );
+    const category = (
+      categoryResult.rows as unknown as {
+        isSystem: number;
+        isArchived: number;
+      }[]
+    )[0];
+    if (!category) throw new Error('Không tìm thấy nhãn.');
+    if (category.isSystem === 1) {
+      throw new Error('Không thể sửa nhãn hệ thống.');
+    }
+    if (category.isArchived === 1) {
+      throw new Error('Không thể sửa nhãn đã ẩn.');
+    }
+
+    if (normalizedInput.groupId !== undefined) {
+      const groupResult = await tx.execute(
+        'SELECT id FROM category_groups WHERE id = ? AND isSystem = 0',
+        [normalizedInput.groupId],
+      );
+      if (groupResult.rows.length === 0) {
+        throw new Error('Nhóm nhãn không hợp lệ.');
+      }
+    }
+
+    await tx.execute(
+      `UPDATE categories SET ${update.setClause}, updatedAt = ? WHERE id = ?`,
+      [...update.values, Date.now(), id],
+    );
+  });
 }
 
-// Thử xoá cứng trước; nếu nhãn đã có transactions/budgets tham chiếu (FK chặn xoá — budgets
-// dùng ON DELETE CASCADE nên không phải nguyên nhân, chỉ transactions mới chặn), chuyển sang
-// archive (isArchived = 1) để giữ nguyên tên nhãn cho lịch sử giao dịch cũ đọc lại được.
 export async function deleteCategory(
   id: string,
 ): Promise<DeleteCategoryResult> {
-  try {
-    await db.execute('DELETE FROM categories WHERE id = ?', [id]);
-    return 'deleted';
-  } catch (error) {
-    const message = error instanceof Error ? error.message : '';
-    if (message.includes('FOREIGN KEY constraint failed')) {
-      await db.execute(
+  let outcome: DeleteCategoryResult = 'deleted';
+  await db.transaction(async tx => {
+    const categoryResult = await tx.execute(
+      'SELECT isSystem FROM categories WHERE id = ?',
+      [id],
+    );
+    const category = (
+      categoryResult.rows as unknown as { isSystem: number }[]
+    )[0];
+    if (!category) return;
+    if (category.isSystem === 1) {
+      throw new Error('Không thể xoá nhãn hệ thống.');
+    }
+
+    const transactionCount = await tx.execute(
+      'SELECT COUNT(*) AS count FROM transactions WHERE categoryId = ?',
+      [id],
+    );
+    const budgetCount = await tx.execute(
+      'SELECT COUNT(*) AS count FROM budgets WHERE categoryId = ?',
+      [id],
+    );
+    const transactions = (
+      transactionCount.rows as unknown as { count: number }[]
+    )[0].count;
+    const budgets = (budgetCount.rows as unknown as { count: number }[])[0]
+      .count;
+
+    if (transactions > 0 || budgets > 0) {
+      await tx.execute(
         'UPDATE categories SET isArchived = 1, updatedAt = ? WHERE id = ?',
         [Date.now(), id],
       );
-      return 'archived';
+      outcome = 'archived';
+      return;
     }
-    throw error;
-  }
+
+    await tx.execute('DELETE FROM categories WHERE id = ?', [id]);
+  });
+  return outcome;
 }

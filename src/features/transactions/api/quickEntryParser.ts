@@ -152,10 +152,9 @@ function detectType(text: string): TransactionType {
 }
 
 function matchCategory(text: string, categories: Category[]): string | null {
-  // Lớp 1: khớp trực tiếp theo tên nhãn thật đang có (kể cả nhãn user tự tạo) — nếu câu gõ
-  // chứa nguyên tên nhãn (VD nhãn tên "Xem phim" và câu có chữ "xem phim").
+  // Match any active category by its real name, including protected default categories.
   const byName = categories.find(
-    c => !c.isSystem && containsWord(text, c.name.toLowerCase()),
+    c => !c.isArchived && containsWord(text, c.name.toLowerCase()),
   );
   if (byName) return byName.id;
 

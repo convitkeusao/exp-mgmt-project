@@ -153,7 +153,7 @@ export function CategoriesScreen() {
             if (result === 'archived') {
               Alert.alert(
                 'Đã ẩn nhãn',
-                'Nhãn này đã có giao dịch/hạn mức nên không xoá hẳn được — đã ẩn khỏi danh sách thay vì xoá.',
+                'Nhãn này đã có giao dịch hoặc hạn mức nên đã được ẩn khỏi danh sách để giữ dữ liệu.',
               );
             }
             await load();
