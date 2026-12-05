@@ -25,12 +25,13 @@ import {
 import type { MainTabParamList } from '@app/navigation/RootNavigator';
 import { EmptyState } from '@shared/components/EmptyState';
 import { Body, Caption, Subtitle, Title } from '@shared/components/Typography';
-import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
+import { formatCurrency, parseVndAmountInput } from '@shared/utils/currency';
 import {
   endOfMonth,
   formatDate,
   formatMonthYear,
   parseDateInput,
+  startOfDay,
   startOfMonth,
 } from '@shared/utils/date';
 import { ICON_MAP } from '@shared/constants/palette';
@@ -42,6 +43,8 @@ import { parseQuickEntry } from './api/quickEntryParser';
 import {
   createTransaction,
   deleteTransaction,
+  InactiveAccountError,
+  InsufficientBalanceError,
   listTransactions,
   updateTransaction,
 } from './api/transactionsRepository';
@@ -82,11 +85,6 @@ export function TransactionsScreen() {
   const categoryMap = useMemo(
     () => new Map(categories.map(c => [c.id, c])),
     [categories],
-  );
-
-  const accountMap = useMemo(
-    () => new Map(accounts.map(a => [a.id, a])),
-    [accounts],
   );
 
   // Nhãn hệ thống (VD "Cảnh báo") không cho user tự gán vào giao dịch — chỉ để hiển thị
@@ -160,9 +158,10 @@ export function TransactionsScreen() {
   const sections: Section[] = useMemo(() => {
     const map = new Map<number, Transaction[]>();
     for (const t of transactions) {
-      const arr = map.get(t.date) ?? [];
+      const day = startOfDay(t.date);
+      const arr = map.get(day) ?? [];
       arr.push(t);
-      map.set(t.date, arr);
+      map.set(day, arr);
     }
     return Array.from(map.entries()).map(([date, data]) => ({
       title: formatDate(date),
@@ -217,9 +216,12 @@ export function TransactionsScreen() {
   };
 
   const handleSubmit = async () => {
-    const amount = parseAmountInput(amountText);
+    const amount = parseVndAmountInput(amountText);
     if (amount === null || amount <= 0) {
-      Alert.alert('Số tiền không hợp lệ', 'Số tiền phải lớn hơn 0.');
+      Alert.alert(
+        'Số tiền không hợp lệ',
+        'Nhập số nguyên VND lớn hơn 0, ví dụ 120.000.',
+      );
       return;
     }
 
@@ -260,11 +262,17 @@ export function TransactionsScreen() {
     } catch (error) {
       console.error('Lỗi lưu giao dịch:', error);
       const message = error instanceof Error ? error.message : '';
-      if (message.includes('CHECK constraint failed')) {
+      if (error instanceof InsufficientBalanceError) {
         Alert.alert(
           'Số dư ví không đủ',
-          'Ví này không đủ tiền cho giao dịch này.',
+          `Ví còn ${formatCurrency(error.available)}, cần thêm ${formatCurrency(
+            error.required,
+          )}.`,
         );
+      } else if (error instanceof InactiveAccountError) {
+        Alert.alert('Ví không còn hoạt động', error.message);
+      } else if (message.includes('CHECK constraint failed')) {
+        Alert.alert('Số tiền không hợp lệ', 'Kiểm tra lại số tiền giao dịch.');
       } else {
         Alert.alert('Lỗi', 'Không thể lưu giao dịch, thử lại sau.');
       }
@@ -286,7 +294,14 @@ export function TransactionsScreen() {
           } catch (error) {
             console.error('Lỗi xoá giao dịch:', error);
             const message = error instanceof Error ? error.message : '';
-            if (message.includes('CHECK constraint failed')) {
+            if (error instanceof InsufficientBalanceError) {
+              Alert.alert(
+                'Không thể xoá',
+                `Xoá giao dịch này sẽ làm số dư ví âm. Ví còn ${formatCurrency(
+                  error.available,
+                )}, cần thêm ${formatCurrency(error.required)}.`,
+              );
+            } else if (message.includes('CHECK constraint failed')) {
               Alert.alert(
                 'Không thể xoá',
                 'Xoá giao dịch này sẽ làm số dư ví âm — kiểm tra lại các giao dịch khác trên ví đó trước.',
@@ -585,9 +600,7 @@ export function TransactionsScreen() {
                   <Body className="font-lato-bold">
                     {category?.name ?? 'Chưa phân loại'}
                   </Body>
-                  <Caption>
-                    {accountMap.get(item.accountId)?.name ?? 'Ví đã xoá'}
-                  </Caption>
+                  <Caption>{item.accountName ?? 'Ví không tồn tại'}</Caption>
                   {item.note ? <Caption>{item.note}</Caption> : null}
                 </View>
                 <Body

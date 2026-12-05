@@ -15,3 +15,15 @@ export function parseAmountInput(text: string): number | null {
   const value = Number(digitsOnly);
   return Number.isNaN(value) ? null : value;
 }
+
+export function parseVndAmountInput(text: string): number | null {
+  const value = text.trim();
+  if (!/^(?:\d+|\d{1,3}(?:[.,]\d{3})+)$/.test(value)) return null;
+
+  const amount = Number(value.replace(/[.,]/g, ''));
+  return Number.isSafeInteger(amount) ? amount : null;
+}
+
+export function isValidVndAmount(amount: number, allowZero = false): boolean {
+  return Number.isSafeInteger(amount) && (allowZero ? amount >= 0 : amount > 0);
+}

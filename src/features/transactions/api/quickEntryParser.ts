@@ -118,7 +118,7 @@ function resolveMultiplier(unit: string | undefined): number {
 }
 
 function parseAmount(text: string): number | null {
-  const regex = /(\d+(?:[.,]\d+)?)\s*(k|nghìn|ngàn|tr|triệu|củ|đồng|đ)?/gi;
+  const regex = /(\d+(?:[.,]\d+)*)(?:\s*(k|nghìn|ngàn|tr|triệu|củ|đồng|đ))?/gi;
   const matches = [...text.matchAll(regex)];
   if (matches.length === 0) return null;
 
@@ -126,11 +126,15 @@ function parseAmount(text: string): number | null {
   const candidates = withUnit.length > 0 ? withUnit : matches;
   const last = candidates[candidates.length - 1];
 
-  const numberPart = Number(last[1].replace(',', '.'));
+  const rawNumber = last[1];
+  const isThousandsGrouped = /^\d{1,3}(?:[.,]\d{3})+$/.test(rawNumber);
+  const numberPart = isThousandsGrouped
+    ? Number(rawNumber.replace(/[.,]/g, ''))
+    : Number(rawNumber.replace(',', '.'));
   if (Number.isNaN(numberPart)) return null;
 
   const amount = Math.round(numberPart * resolveMultiplier(last[2]));
-  return amount > 0 ? amount : null;
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }
 
 // So khớp "nguyên từ/cụm từ", không phải chuỗi con thô — tránh lỗi kiểu "ăn" khớp nhầm vào

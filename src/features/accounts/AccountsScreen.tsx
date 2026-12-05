@@ -40,6 +40,10 @@ export function AccountsScreen() {
 
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
+  const totalBalance = accounts.reduce(
+    (total, account) => total + account.balance,
+    0,
+  );
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -79,28 +83,32 @@ export function AccountsScreen() {
   };
 
   const handleDelete = (account: Account) => {
-    Alert.alert('Xoá ví?', `Xoá "${account.name}"? Không thể hoàn tác.`, [
-      { text: 'Huỷ', style: 'cancel' },
-      {
-        text: 'Xoá',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            const result = await deleteAccount(account.id);
-            if (result === 'archived') {
-              Alert.alert(
-                'Đã ẩn ví',
-                'Ví này đã có giao dịch nên không xoá hẳn được — đã ẩn khỏi danh sách thay vì xoá.',
-              );
+    Alert.alert(
+      'Xoá ví?',
+      `Xoá "${account.name}"? Ví có giao dịch sẽ được ẩn để giữ lịch sử.`,
+      [
+        { text: 'Huỷ', style: 'cancel' },
+        {
+          text: 'Xoá',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await deleteAccount(account.id);
+              if (result === 'archived') {
+                Alert.alert(
+                  'Đã ẩn ví',
+                  'Ví này đã có giao dịch nên đã được ẩn khỏi danh sách để giữ lịch sử.',
+                );
+              }
+              await loadAccounts();
+            } catch (error) {
+              console.error('Lỗi xoá ví:', error);
+              Alert.alert('Lỗi', 'Không thể xoá ví.');
             }
-            await loadAccounts();
-          } catch (error) {
-            console.error('Lỗi xoá ví:', error);
-            Alert.alert('Lỗi', 'Không thể xoá ví.');
-          }
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   return (
@@ -141,6 +149,12 @@ export function AccountsScreen() {
           data={accounts}
           keyExtractor={item => item.id}
           contentContainerClassName="gap-3 px-4 py-4"
+          ListHeaderComponent={
+            <View className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+              <Caption>Tổng số dư các ví đang hoạt động</Caption>
+              <Title className="mt-1">{formatCurrency(totalBalance)}</Title>
+            </View>
+          }
           renderItem={({ item }) => {
             const Icon = ICON_MAP[item.icon] ?? Wallet;
             return (

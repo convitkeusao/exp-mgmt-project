@@ -1,5 +1,6 @@
 import { db } from '@shared/lib/db/client';
 import { buildUpdateSet, generateId } from '@shared/lib/db/sqlHelpers';
+import { isValidVndAmount } from '@shared/utils/currency';
 import type {
   CreateTransactionInput,
   DateRange,
@@ -15,6 +16,7 @@ function mapRow(row: TransactionRow): Transaction {
     type: row.type as TransactionType,
     amount: row.amount,
     accountId: row.accountId,
+    accountName: row.accountName,
     categoryId: row.categoryId,
     note: row.note,
     date: row.date,
@@ -22,6 +24,59 @@ function mapRow(row: TransactionRow): Transaction {
     sourceRefType: row.sourceRefType as 'plan' | null,
     sourceRefId: row.sourceRefId,
   };
+}
+
+type AccountBalanceRow = {
+  balance: number;
+  isArchived: number;
+};
+
+export class InsufficientBalanceError extends Error {
+  constructor(
+    public readonly available: number,
+    public readonly required: number,
+  ) {
+    super('Số dư ví không đủ cho giao dịch này.');
+    this.name = 'InsufficientBalanceError';
+  }
+}
+
+export class InactiveAccountError extends Error {
+  constructor() {
+    super('Ví đã bị ẩn. Hãy chọn một ví đang hoạt động.');
+    this.name = 'InactiveAccountError';
+  }
+}
+
+async function applyBalanceDelta(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  accountId: string,
+  delta: number,
+  now: number,
+  requireActive: boolean,
+): Promise<void> {
+  const result = await tx.execute(
+    'SELECT balance, isArchived FROM accounts WHERE id = ?',
+    [accountId],
+  );
+  const account = (result.rows as unknown as AccountBalanceRow[])[0];
+  if (!account) throw new Error('Không tìm thấy ví.');
+  if (requireActive && account.isArchived === 1) {
+    throw new InactiveAccountError();
+  }
+
+  const nextBalance = account.balance + delta;
+  if (!Number.isSafeInteger(nextBalance)) {
+    throw new Error('Số dư ví vượt quá giới hạn số nguyên VND.');
+  }
+  if (nextBalance < 0) {
+    throw new InsufficientBalanceError(account.balance, -delta);
+  }
+
+  await tx.execute(
+    'UPDATE accounts SET balance = ?, updatedAt = ? WHERE id = ?',
+    [nextBalance, now, accountId],
+  );
 }
 
 // 'in' cộng vào số dư ví, 'out' trừ khỏi số dư ví — dùng chung 1 con số có dấu cho mọi phép
@@ -38,11 +93,18 @@ export async function listTransactions(
 ): Promise<Transaction[]> {
   const result = range
     ? await db.execute(
-        'SELECT * FROM transactions WHERE date >= ? AND date <= ? ORDER BY date DESC, createdAt DESC',
+        `SELECT transactions.*, accounts.name AS accountName
+         FROM transactions
+         LEFT JOIN accounts ON accounts.id = transactions.accountId
+         WHERE transactions.date >= ? AND transactions.date <= ?
+         ORDER BY transactions.date DESC, transactions.createdAt DESC`,
         [range.from, range.to],
       )
     : await db.execute(
-        'SELECT * FROM transactions ORDER BY date DESC, createdAt DESC',
+        `SELECT transactions.*, accounts.name AS accountName
+         FROM transactions
+         LEFT JOIN accounts ON accounts.id = transactions.accountId
+         ORDER BY transactions.date DESC, transactions.createdAt DESC`,
       );
 
   return (result.rows as unknown as TransactionRow[]).map(mapRow);
@@ -55,11 +117,16 @@ export async function listTransactions(
 export async function createTransaction(
   input: CreateTransactionInput,
 ): Promise<void> {
+  if (!isValidVndAmount(input.amount)) {
+    throw new Error('Số tiền giao dịch phải là số nguyên VND lớn hơn 0.');
+  }
+
   const now = Date.now();
   const id = generateId('txn');
   const delta = signedAmount(input.type, input.amount);
 
   await db.transaction(async tx => {
+    await applyBalanceDelta(tx, input.accountId, delta, now, true);
     await tx.execute(
       `INSERT INTO transactions (id, type, amount, accountId, categoryId, note, date, createdAt)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -73,10 +140,6 @@ export async function createTransaction(
         input.date,
         now,
       ],
-    );
-    await tx.execute(
-      'UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE id = ?',
-      [delta, now, input.accountId],
     );
   });
 }
@@ -97,39 +160,39 @@ export async function updateTransaction(
   const update = buildUpdateSet(input);
   if (!update) return;
 
-  const existingResult = await db.execute(
-    'SELECT * FROM transactions WHERE id = ?',
-    [id],
-  );
-  const existing = (existingResult.rows as unknown as TransactionRow[])[0];
-  if (!existing) return;
-
-  const newType = (input.type ?? existing.type) as TransactionType;
-  const newAmount = input.amount ?? existing.amount;
-  const newAccountId = input.accountId ?? existing.accountId;
-
-  const oldDelta = signedAmount(
-    existing.type as TransactionType,
-    existing.amount,
-  );
-  const newDelta = signedAmount(newType, newAmount);
-  const now = Date.now();
-
   await db.transaction(async tx => {
+    const existingResult = await tx.execute(
+      'SELECT * FROM transactions WHERE id = ?',
+      [id],
+    );
+    const existing = (existingResult.rows as unknown as TransactionRow[])[0];
+    if (!existing) return;
+
+    const newType = (input.type ?? existing.type) as TransactionType;
+    const newAmount = input.amount ?? existing.amount;
+    const newAccountId = input.accountId ?? existing.accountId;
+    if (!isValidVndAmount(newAmount)) {
+      throw new Error('Số tiền giao dịch phải là số nguyên VND lớn hơn 0.');
+    }
+
+    const oldDelta = signedAmount(
+      existing.type as TransactionType,
+      existing.amount,
+    );
+    const newDelta = signedAmount(newType, newAmount);
+    const now = Date.now();
+
     if (newAccountId === existing.accountId) {
-      await tx.execute(
-        'UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE id = ?',
-        [newDelta - oldDelta, now, existing.accountId],
+      await applyBalanceDelta(
+        tx,
+        existing.accountId,
+        newDelta - oldDelta,
+        now,
+        false,
       );
     } else {
-      await tx.execute(
-        'UPDATE accounts SET balance = balance - ?, updatedAt = ? WHERE id = ?',
-        [oldDelta, now, existing.accountId],
-      );
-      await tx.execute(
-        'UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE id = ?',
-        [newDelta, now, newAccountId],
-      );
+      await applyBalanceDelta(tx, existing.accountId, -oldDelta, now, false);
+      await applyBalanceDelta(tx, newAccountId, newDelta, now, true);
     }
 
     await tx.execute(
@@ -140,21 +203,20 @@ export async function updateTransaction(
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
-  const existingResult = await db.execute(
-    'SELECT * FROM transactions WHERE id = ?',
-    [id],
-  );
-  const existing = (existingResult.rows as unknown as TransactionRow[])[0];
-  if (!existing) return;
-
-  const delta = signedAmount(existing.type as TransactionType, existing.amount);
-  const now = Date.now();
-
   await db.transaction(async tx => {
-    await tx.execute(
-      'UPDATE accounts SET balance = balance - ?, updatedAt = ? WHERE id = ?',
-      [delta, now, existing.accountId],
+    const existingResult = await tx.execute(
+      'SELECT * FROM transactions WHERE id = ?',
+      [id],
     );
+    const existing = (existingResult.rows as unknown as TransactionRow[])[0];
+    if (!existing) return;
+
+    const delta = signedAmount(
+      existing.type as TransactionType,
+      existing.amount,
+    );
+    const now = Date.now();
+    await applyBalanceDelta(tx, existing.accountId, -delta, now, false);
     await tx.execute('DELETE FROM transactions WHERE id = ?', [id]);
   });
 }
