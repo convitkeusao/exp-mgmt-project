@@ -57,8 +57,6 @@ import type { MainTabParamList } from '@app/navigation/RootNavigator';
 
 type DashboardNavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
-const today = new Date();
-
 const HOME_CARD_LABELS: Record<HomeCardId, string> = {
   today: 'Hôm nay',
   accounts: 'Ví của tôi',
@@ -109,6 +107,7 @@ export function DashboardScreen() {
   const isDark = useColorScheme() === 'dark';
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [monthTransactions, setMonthTransactions] = useState<Transaction[]>([]);
@@ -128,12 +127,19 @@ export function DashboardScreen() {
     () => new Map(categories.map(c => [c.id, c])),
     [categories],
   );
+  const totalBalance = useMemo(
+    () => accounts.reduce((total, account) => total + account.balance, 0),
+    [accounts],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
+    let loaded = false;
     try {
-      const year = today.getFullYear();
-      const month = today.getMonth() + 1;
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
       const range = {
         from: startOfMonth(year, month),
         to: endOfMonth(year, month),
@@ -148,7 +154,7 @@ export function DashboardScreen() {
         plans,
       ] = await Promise.all([
         listAccounts(),
-        listCategories(),
+        listCategories(true),
         listTransactions(range),
         getEffectiveBudgets(monthKey(year, month)),
         getSpendingByCategory(range),
@@ -177,21 +183,27 @@ export function DashboardScreen() {
         ).length,
       );
 
-      const todayStart = startOfDay(today.getTime());
+      const todayStart = startOfDay(now.getTime());
       const todayTransactions = transactionList.filter(
-        t => t.date === todayStart,
+        transaction => startOfDay(transaction.date) === todayStart,
       );
       setTodayIn(todayTransactions.filter(t => t.type === 'in').length);
       setTodayOut(todayTransactions.filter(t => t.type === 'out').length);
+      loaded = true;
+    } catch (error) {
+      console.error('Lỗi tải trang chủ:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
 
     // Bắn thông báo hệ thống thật (nếu có nhãn vượt hạn mức) mỗi lần mở app — chạy nền,
     // không chặn màn hình chính vì đây chỉ là hiệu ứng phụ, không phải dữ liệu cần hiển thị.
-    getNotifications()
-      .then(pushOverBudgetNotifications)
-      .catch(error => console.error('Lỗi bắn thông báo:', error));
+    if (loaded) {
+      getNotifications()
+        .then(pushOverBudgetNotifications)
+        .catch(error => console.error('Lỗi bắn thông báo:', error));
+    }
   }, []);
 
   useEffect(() => {
@@ -201,7 +213,9 @@ export function DashboardScreen() {
   }, [navigation, load]);
 
   useEffect(() => {
-    getHomeCardVisibility().then(setVisibility);
+    getHomeCardVisibility()
+      .then(setVisibility)
+      .catch(error => console.error('Lỗi tải tuỳ chỉnh Trang chủ:', error));
   }, []);
 
   const toggleCardVisibility = (cardId: HomeCardId) => {
@@ -248,6 +262,25 @@ export function DashboardScreen() {
     );
   }
 
+  if (loadFailed) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
+        <Body className="text-center">Không thể tải dữ liệu trang chủ.</Body>
+        <Pressable
+          accessibilityRole="button"
+          className="mt-4 rounded-lg bg-teal-600 px-5 py-3"
+          onPress={() => {
+            void load();
+          }}
+        >
+          <Body className="font-lato-bold text-white">Thử lại</Body>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  const currentDate = new Date();
+
   return (
     <SafeAreaView
       className="flex-1 bg-neutral-50 dark:bg-black"
@@ -260,7 +293,10 @@ export function DashboardScreen() {
         <View className="flex-row items-center justify-between px-4 pt-2">
           <View>
             <Caption>
-              {formatMonthYear(today.getFullYear(), today.getMonth() + 1)}
+              {formatMonthYear(
+                currentDate.getFullYear(),
+                currentDate.getMonth() + 1,
+              )}
             </Caption>
             <Title>Tổng quan</Title>
           </View>
@@ -375,6 +411,12 @@ export function DashboardScreen() {
                 navigation.navigate('Manage', { screen: 'Accounts' })
               }
             />
+            <View className="mt-3 flex-row justify-between border-b border-neutral-200 pb-2 dark:border-neutral-800">
+              <Caption>Tổng số dư các ví đang hoạt động</Caption>
+              <Body className="font-lato-bold">
+                {formatCurrency(totalBalance)}
+              </Body>
+            </View>
             <View className="mt-3">
               {accounts.slice(0, 4).map(account => {
                 const Icon = ICON_MAP[account.icon] ?? Wallet;
