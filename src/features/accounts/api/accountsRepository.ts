@@ -31,16 +31,25 @@ export async function listAccounts(): Promise<Account[]> {
 }
 
 export async function createAccount(input: CreateAccountInput): Promise<void> {
+  const name = input.name.trim();
+  if (!name || name.length > 50) {
+    throw new Error('Tên ví phải có từ 1 đến 50 ký tự.');
+  }
+  if (!Number.isSafeInteger(input.balance) || input.balance < 0) {
+    throw new Error('Số dư ban đầu phải là số nguyên VND không âm.');
+  }
+
   const now = Date.now();
   const id = generateId('acc');
 
   await db.execute(
     `INSERT INTO accounts (id, name, nameLower, balance, icon, color, note, createdAt, updatedAt)
-     VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
-      input.name,
-      input.name.trim().toLowerCase(),
+      name,
+      name.toLowerCase(),
+      input.balance,
       input.icon,
       input.color,
       input.note ?? null,
@@ -50,16 +59,30 @@ export async function createAccount(input: CreateAccountInput): Promise<void> {
   );
 }
 
-// Chỉ build SET clause với các field thực sự được truyền vào — ví hệ thống (isSystem=1)
-// có trigger chặn UPDATE khi câu lệnh đụng tới cột name/nameLower/icon/color, nên form sửa
-// ví hệ thống chỉ được truyền `balance`/`note`, không được kèm 4 cột đó dù giữ nguyên giá trị
-// cũ. `name` đổi thì LUÔN phải kèm `nameLower` đi cùng (tính bằng .toLowerCase() của JS —
-// xử lý đúng chữ có dấu tiếng Việt, khác COLLATE NOCASE của SQLite chỉ xử lý ASCII) để chỉ
-// mục UNIQUE trên nameLower luôn khớp với name thật.
+// Always update nameLower with a renamed account so Unicode case folding matches the
+// active-account unique index.
 export async function updateAccount(
   id: string,
   input: UpdateAccountInput,
 ): Promise<void> {
+  if (input.name !== undefined) {
+    const name = input.name.trim();
+    if (!name || name.length > 50) {
+      throw new Error('Tên ví phải có từ 1 đến 50 ký tự.');
+    }
+    input = { ...input, name };
+  }
+
+  const accountResult = await db.execute(
+    'SELECT isSystem FROM accounts WHERE id = ?',
+    [id],
+  );
+  const account = (accountResult.rows as unknown as { isSystem: number }[])[0];
+  if (!account) throw new Error('Không tìm thấy ví.');
+  if (account.isSystem === 1 && input.name !== undefined) {
+    throw new Error('Không thể đổi tên ví Tiền mặt mặc định.');
+  }
+
   const payload =
     input.name !== undefined
       ? { ...input, nameLower: input.name.trim().toLowerCase() }
@@ -74,30 +97,49 @@ export async function updateAccount(
   );
 }
 
-// Thử xoá cứng trước; nếu ví đã có transactions tham chiếu (FK chặn xoá, không CASCADE —
-// mất lịch sử giao dịch là điều không nên xảy ra), chuyển sang archive (isArchived = 1) để
-// giữ nguyên ví đó cho lịch sử giao dịch cũ vẫn đọc lại đúng số dư/tên ví.
 export async function deleteAccount(id: string): Promise<DeleteAccountResult> {
-  try {
-    await db.execute('DELETE FROM accounts WHERE id = ?', [id]);
-    return 'deleted';
-  } catch (error) {
-    const message = error instanceof Error ? error.message : '';
-    if (message.includes('FOREIGN KEY constraint failed')) {
-      await db.execute(
+  let outcome: DeleteAccountResult = 'deleted';
+  await db.transaction(async tx => {
+    const result = await tx.execute(
+      'SELECT isSystem FROM accounts WHERE id = ?',
+      [id],
+    );
+    const account = (result.rows as unknown as { isSystem: number }[])[0];
+    if (!account) return;
+    if (account.isSystem === 1) {
+      throw new Error('Không thể xoá ví Tiền mặt mặc định.');
+    }
+
+    const references = await tx.execute(
+      'SELECT COUNT(*) AS count FROM transactions WHERE accountId = ?',
+      [id],
+    );
+    const count = (references.rows as unknown as { count: number }[])[0].count;
+    if (count > 0) {
+      await tx.execute(
         'UPDATE accounts SET isArchived = 1, updatedAt = ? WHERE id = ?',
         [Date.now(), id],
       );
-      return 'archived';
+      outcome = 'archived';
+      return;
     }
-    throw error;
-  }
+
+    await tx.execute('DELETE FROM accounts WHERE id = ?', [id]);
+  });
+  return outcome;
 }
 
-// Trước đây cột isArchived có trong schema (và listAccounts() đã lọc theo nó) nhưng không
-// hàm nào từng set nó thành 1 — chỉ có xoá cứng. Thêm archive làm lựa chọn "ẩn, giữ lại dữ
-// liệu" cho ví đã dùng nhưng không còn muốn thấy trong danh sách, thay vì buộc phải xoá hẳn.
 export async function archiveAccount(id: string): Promise<void> {
+  const result = await db.execute(
+    'SELECT isSystem FROM accounts WHERE id = ?',
+    [id],
+  );
+  const account = (result.rows as unknown as { isSystem: number }[])[0];
+  if (!account) throw new Error('Không tìm thấy ví.');
+  if (account.isSystem === 1) {
+    throw new Error('Không thể ẩn ví Tiền mặt mặc định.');
+  }
+
   await db.execute(
     'UPDATE accounts SET isArchived = 1, updatedAt = ? WHERE id = ?',
     [Date.now(), id],

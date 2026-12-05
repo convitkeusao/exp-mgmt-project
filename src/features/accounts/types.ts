@@ -26,6 +26,7 @@ export type AccountRow = {
 
 export type CreateAccountInput = {
   name: string;
+  balance: number;
   icon: string;
   color: string;
   note?: string | null;
@@ -35,10 +36,8 @@ export type UpdateAccountInput = Partial<{
   name: string;
   icon: string;
   color: string;
-  balance: number;
   note: string | null;
 }>;
 
-// Kết quả deleteAccount: 'deleted' nếu xoá cứng thành công (ví chưa từng có giao dịch nào),
-// 'archived' nếu bị FK chặn (đã có transactions tham chiếu) nên tự động ẩn thay vì xoá.
+// 'archived' means the account had transaction history and was hidden instead of deleted.
 export type DeleteAccountResult = 'deleted' | 'archived';

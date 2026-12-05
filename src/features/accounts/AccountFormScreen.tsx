@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, Wallet } from 'lucide-react-native';
 import type { ManageStackParamList } from '@app/navigation/RootNavigator';
 import { Body, Caption, Title } from '@shared/components/Typography';
-import { formatCurrency, parseAmountInput } from '@shared/utils/currency';
+import { formatCurrency, parseVndAmountInput } from '@shared/utils/currency';
 import {
   ACCOUNT_COLOR_OPTIONS,
   ACCOUNT_ICON_KEYS,
@@ -57,9 +57,12 @@ export function AccountFormScreen() {
   const PreviewIcon = ICON_MAP[icon] ?? Wallet;
 
   const handleSubmit = async () => {
-    const balance = parseAmountInput(balanceText);
-    if (balance === null || balance < 0) {
-      Alert.alert('Số dư không hợp lệ', 'Số dư phải là số >= 0.');
+    const balance = parseVndAmountInput(balanceText);
+    if (balance === null) {
+      Alert.alert(
+        'Số dư không hợp lệ',
+        'Nhập số nguyên VND không âm, ví dụ 120.000.',
+      );
       return;
     }
 
@@ -74,7 +77,6 @@ export function AccountFormScreen() {
           await updateAccount(editingAccount.id, {
             icon,
             color,
-            balance,
             note: trimmedNote || null,
           });
         } else {
@@ -82,7 +84,6 @@ export function AccountFormScreen() {
             name: name.trim(),
             icon,
             color,
-            balance,
             note: trimmedNote || null,
           });
         }
@@ -90,6 +91,7 @@ export function AccountFormScreen() {
         if (!name.trim()) return;
         await createAccount({
           name: name.trim(),
+          balance,
           icon,
           color,
           note: trimmedNote || null,
@@ -141,7 +143,9 @@ export function AccountFormScreen() {
             {name.trim() || (isEditingSystem ? editingAccount?.name : 'Tên ví')}
           </Body>
           <Caption className="mt-0.5">
-            {formatCurrency(parseAmountInput(balanceText) ?? 0)}
+            {formatCurrency(
+              editingAccount?.balance ?? parseVndAmountInput(balanceText) ?? 0,
+            )}
           </Caption>
         </View>
 
@@ -209,9 +213,9 @@ export function AccountFormScreen() {
           </View>
         </ScrollView>
 
-        {editingAccount && (
+        {!editingAccount ? (
           <>
-            <Caption className="mt-3">Số dư</Caption>
+            <Caption className="mt-3">Số dư ban đầu (VND)</Caption>
             <TextInput
               value={balanceText}
               onChangeText={setBalanceText}
@@ -219,6 +223,13 @@ export function AccountFormScreen() {
               className="mt-1 rounded-lg border border-neutral-300 px-3 py-2 font-lato-regular text-black dark:border-neutral-700 dark:text-white"
             />
           </>
+        ) : (
+          <View className="mt-3">
+            <Caption>Số dư hiện tại</Caption>
+            <Body className="mt-1 font-lato-bold">
+              {formatCurrency(editingAccount.balance)}
+            </Body>
+          </View>
         )}
 
         <Caption className="mt-3">Ghi chú (không bắt buộc)</Caption>
